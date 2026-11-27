@@ -1,0 +1,17 @@
+Vehicle models: Realistic Car Pack, Quaternius (November 2018).
+Source: https://quaternius.com/packs/cars.html
+Download: https://quaternius.itch.io/lowpoly-cars
+Adapted and segmented for Kaporta 3D.
+
+------------------------------------------------------
+LowPoly Models by @Quaternius
+Consider supporting me on Patreon, even $1 helps me a lot!
+
+https://www.patreon.com/quaternius
+-------------------------------------------------------
+
+License:
+CC0 1.0 Universal (CC0 1.0) 
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+

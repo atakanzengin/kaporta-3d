@@ -1,0 +1,13 @@
+{
+  "name": "kaporta-3d",
+  "version": "1.8.0",
+  "description": "Sahibinden araç ilanları için 3D kaporta şeması",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "package": "python3 scripts/package.py"
+  },
+  "keywords": [],
+  "author": "Atakan Zengin",
+  "license": "MIT",
+  "type": "commonjs"
+}
