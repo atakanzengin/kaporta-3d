@@ -35,7 +35,7 @@ function worker(options={}){
   chrome.tabs={
     create:async input=>{const tab={id:nextTab++,url:input.url,status:'complete'};tabs.set(tab.id,tab);tabEvents.push(['open',tab.id,input.active]);return tab;},
     get:async id=>tabs.get(id),
-    sendMessage:async (id,message)=>options.read ? options.read(id,message) : ({ok:true,value:{url:tabs.get(id).url,title:'Güncel araç',year:'2016',km:'150.000',location:'İstanbul, Ataşehir',city:'İstanbul',price:'900.000 TL'}}),
+    sendMessage:async (id,message)=>options.read ? options.read(id,message) : ({ok:true,value:{url:tabs.get(id).url,title:'Güncel araç',year:'2016',km:'150.000',location:'İstanbul, Ataşehir',city:'İstanbul',price:'900.000 TL',coords:{lat:40.2,lng:28.8,kind:'approximate'}}}),
     remove:async id=>{tabs.delete(id);tabEvents.push(['close',id]);}
   };
   context.chrome=chrome;
@@ -140,4 +140,19 @@ test('geciken otomatik konum sonucu elle pin veya yeni adresi değiştirmez',asy
  const w2=worker();await w2.send({type:'saveFavorite',listing:{url:sahib,location:'Ankara'}});
  await w2.send({type:'patchFavorite',id,patch:{coords:{lat:41,lng:29,kind:'approximate'},expectedLocation:'İstanbul'}});
  assert.equal(w2.state['favorite:'+id].coords,null);
+});
+
+test('ilanda hazır harita koordinatı varsa ağda konum aramadan kaydedilir',async()=>{
+ const w=worker(),id=F.identity(sahib).id;
+ await w.send({type:'saveFavorite',listing:{url:sahib,location:'Bursa',coords:{lat:40.2,lng:28.8,kind:'approximate'}}});
+ assert.equal(w.state['favorite:'+id].coords.lat,40.2);
+ const result=await w.send({type:'refreshFavorite',url:sahib});
+ assert.equal(result.ok,true);assert.equal(result.value.mapped,true);assert.equal(result.value.complete,true);assert.equal(result.value.record.coords.lng,28.8);
+ assert.equal(w.state.geocodeLastRequest,undefined);
+});
+test('harita koordinatı eksikse sadece ilan alanları için tam başarı bildirilmez',async()=>{
+ const w=worker({read:async()=>({ok:true,value:{url:sahib,year:'2016',km:'150.000',location:'Bursa, Nilüfer',city:'Bursa'}})});
+ await w.send({type:'saveFavorite',listing:{url:sahib}});
+ const result=await w.send({type:'refreshFavorite',url:sahib});
+ assert.equal(result.ok,true);assert.equal(result.value.mapped,false);assert.equal(result.value.complete,false);assert.match(result.value.locationError,/Network disabled/);
 });

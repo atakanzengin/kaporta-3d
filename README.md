@@ -55,3 +55,5 @@ Sahibinden arama sonuçlarında ve Favori ilanlarım listesindeki yayında olan 
 ### Toplu güncelleme
 
 Harita ekranında **Tümünü güncelle** bütün kayıtları; **Eksikleri tamamla** bilgisi eksik veya son güncellemesi başarısız kayıtları sırayla yeniler. **Durdur** açık olan ilanın işi bittikten sonra kuyruğu durdurur. Harita ekranını açık tutun. Her araçta ayrıca Güncelle düğmesi bulunur. Elle işaretlenmiş konumlar ve ziyaret sırası korunur; erişilemeyen ilan silinmez. Site doğrulaması otomatik çözülmez, ilgili kayıtta hata gösterilir. Yeni konumlar harita açıkken otomatik bulunmaya çalışılır.
+
+Harita konumu okunurken önce ilanın `#gmap` üzerindeki doğrulanmış koordinatı kullanılır. Bunlar yaklaşık ilan konumu olarak gösterilir. Koordinat bulunamazsa adres araması önce tam adresi, sonra ilçe/il merkezini dener. Konum bulunmadan güncelleme tam başarılı sayılmaz; harita konumu eksik kayıtlar Eksikleri tamamla kuyruğuna dahil edilir.

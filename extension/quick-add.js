@@ -65,7 +65,7 @@
         button.textContent = '✓ Eklendi · İlan güncelleniyor…';
         try {
           const result = await request({type:'refreshFavorite',url:current.url});
-          status.textContent = result.complete ? 'Bilgileri tamamlandı, favorilere eklendi.' : 'Kaydedildi. İlanda bazı bilgiler bulunamadı; harita ekranından topluca yeniden deneyebilirsin.';
+          status.textContent = result.complete ? 'Bilgileri ve harita konumu tamamlandı.' : 'Kaydedildi. İlanda bazı bilgiler bulunamadı; harita ekranından topluca yeniden deneyebilirsin.';
         } catch (error) {
           status.textContent = 'Kaydedildi, güncellenemedi: ' + error.message;
         }

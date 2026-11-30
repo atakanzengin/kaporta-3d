@@ -37,7 +37,7 @@ async function write(message) {
       for (const field of ['title','price','year','km','model','body','location','city']) if (!listing[field]) listing[field] = previous[field] || '';
     }
     const location = previous?.coords?.kind === 'manual' ? previous.location : listing.location || previous?.location || '';
-    const coords = previous?.coords?.kind === 'manual' || previous?.location === location ? previous?.coords : null;
+    const coords = previous?.coords?.kind === 'manual' ? previous.coords : listing.coords || (previous?.location === location ? previous?.coords : null);
     const record = {...previous, ...listing, location, coords, createdAt: previous?.createdAt || Date.now(), updatedAt: Date.now()};
     if (message.type === 'saveFavorite') {record.detailsUpdatedAt=Date.now();record.refreshStatus=['location','year','km'].every(field=>listing[field])?'updated':'partial';record.refreshError='';}
     await chrome.storage.local.set({[key]: record});
@@ -53,7 +53,8 @@ async function write(message) {
     for (const field of ['title','price','year','km','model','body','location','city']) {
       if (listing[field] && !(field === 'title' && listing.title === 'Araç ilanı') && !(record.coords?.kind === 'manual' && ['location','city'].includes(field))) merged[field] = listing[field];
     }
-    if (record.coords?.kind !== 'manual' && merged.location !== record.location) merged.coords = null;
+    if (record.coords?.kind !== 'manual') merged.coords = listing.coords || (merged.location === record.location ? record.coords : null);
+    merged.locationState = merged.coords ? 'located' : merged.location ? 'unresolved' : 'missing';
     merged.url = listing.url;
     merged.updatedAt = Date.now();
     merged.detailsUpdatedAt = Date.now();
@@ -127,7 +128,26 @@ async function refreshFavorite(target) {
   if (!exists) throw Error('İlan favorilerde bulunamadı.');
   try {
     const listing = await readListingTab(target);
-    return await enqueueWrite({type:'completeFavorite',id:target.id,listing});
+    const result = await enqueueWrite({type:'completeFavorite',id:target.id,listing});
+    let record = result.record;
+    if (!record.coords && record.location && record.city) {
+      try {
+        const normalize = value => F.clean(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i');
+        const parts = record.location.split(',').map(s=>s.trim()).filter(Boolean);
+        const queries = [...new Set([record.location, ...(record.site==='sahibinden' ? [parts.slice(0,2).reverse().join(', '),record.city] : [record.city])])];
+        for (const query of queries) {
+          const results = await enqueueSearch(query);
+          const point = results.find(candidate=>normalize(candidate.label).includes(normalize(record.city)));
+          if (!point) continue;
+          record = await enqueueWrite({type:'patchFavorite',id:target.id,patch:{coords:point,expectedLocation:record.location}});
+          break;
+        }
+      } catch(error) {
+        // Keep the listing update and expose geocoding failure separately.
+        result.locationError = error.message;
+      }
+    }
+    return {...result,record,mapped:Boolean(record.coords),complete:result.complete && Boolean(record.coords)};
   } catch (error) {
     await enqueueWrite({type:'refreshFailed',id:target.id,error:error.message}).catch(()=>{});
     throw error;

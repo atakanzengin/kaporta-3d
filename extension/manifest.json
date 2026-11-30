@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kaporta 3D • İlan Asistanı",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Sahibinden ve arabam.com araç ilanlarında 3D boya/değişen şeması ve yıllık kilometre hesabı.",
   "content_scripts": [
     {

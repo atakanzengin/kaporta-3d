@@ -33,6 +33,16 @@
     const doc=new DOMParser().parseFromString('<div class="product-name-container">Octavia</div><span class="product-location"><span>Barbaros Mh. Başiskele, Kocaeli</span></span><script type="application/ld+json">{"@type":"Car","offers":{"price":1175000,"priceCurrency":"TRY"}}<'+ '/script>','text/html');
     const favorite=KaportaFavorites.listing(doc,P.read(doc),'https://www.arabam.com/ilan/galeriden-skoda-test/octavia/44266491');equal(favorite.city,'Kocaeli');equal(favorite.title,'Octavia');equal(favorite.price,'1.175.000 TL');
   });
+  check('Listing map coordinates are read directly from observed gmap attributes',()=>{
+    const doc=new DOMParser().parseFromString('<p class="classifiedLocation"><a>Bursa</a><a>Nilüfer</a><a>Dumlupınar Mh.</a></p><div id="gmap" data-classified-id="1353880984" data-lat="40.2282175" data-lon="28.8299749"></div>','text/html');
+    const item=KaportaFavorites.listing(doc,P.read(doc),'https://www.sahibinden.com/ilan/vasita-otomobil-skoda-test-1353880984/detay');
+    equal(item.coords.lat,40.2282175);equal(item.coords.lng,28.8299749);equal(item.coords.kind,'approximate');equal(item.city,'Bursa');
+  });
+  check('Map coordinates from another listing or empty attributes are rejected',()=>{
+    for(const attrs of ['data-classified-id="1353880985" data-lat="40.2" data-lon="28.8"','data-lat="" data-lon=""','data-lat="NaN" data-lon="28.8"']){
+      const doc=new DOMParser().parseFromString('<div id="gmap" '+attrs+'></div>','text/html');equal(KaportaFavorites.listing(doc,P.read(doc),'https://www.sahibinden.com/1353880984').coords,null);
+    }
+  });
   check('Property pages contain no vehicle data',()=>{equal(parse('<ul class="classifiedInfoList"><li><strong>Oda Sayısı</strong><span>3+1</span></li></ul>').body,null);});
   check('Panel counts and actual canvas draw',()=>{const r=document.getElementById('kaporta-3d-host').shadowRoot;equal(r.querySelector('.count-painted').textContent,'1');equal(r.querySelector('.count-local').textContent,'1');equal(r.querySelector('.count-replaced').textContent,'1');equal(r.querySelectorAll('.part').length,13);if(!r.querySelector('canvas').width)throw Error('Canvas not rendered');});
   const r=document.getElementById('kaporta-3d-host').shadowRoot;

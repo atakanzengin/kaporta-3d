@@ -81,7 +81,7 @@
           const listing=KaportaFavorites.listing(document,data,location.href);
           const response=await chrome.runtime.sendMessage({type:'saveFavorite',listing});
           if(!response?.ok)throw Error(response?.error||'Kaydedilemedi.');
-          if(root===currentRoot)currentRoot.querySelector('.favorite-message').textContent=listing.location?'Favorilere eklendi. Konumunu harita ekranında görebilirsin.':'Kaydedildi. Harita ekranında konum ekleyebilirsin.';
+          if(root===currentRoot)currentRoot.querySelector('.favorite-message').textContent=response.value?.coords?'Favorilere eklendi · İlanın harita konumu kaydedildi.':listing.location?'Favorilere eklendi. Konum haritada aranıyor.':'Kaydedildi. İlan adresi okunamadı.';
           await updateFavoriteButton();
         }catch(error){if(root===currentRoot)currentRoot.querySelector('.favorite-message').textContent=error.message;}
         finally{button.disabled=false;}

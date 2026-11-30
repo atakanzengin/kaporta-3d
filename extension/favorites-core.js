@@ -53,14 +53,19 @@
         if (offer?.price != null && Number.isFinite(Number(offer.price))) price = Number(offer.price).toLocaleString('tr-TR') + ' ' + (offer.priceCurrency === 'TRY' ? 'TL' : clean(offer.priceCurrency, 10));
       } catch { /* A listing can contain unrelated or incomplete JSON-LD. */ }
     }
+    const map = doc.querySelector('#gmap[data-lat][data-lon]');
+    const mapId = map?.getAttribute('data-classified-id');
+    const lat = map?.getAttribute('data-lat')?.trim(), lng = map?.getAttribute('data-lon')?.trim();
+    const coords = lat && lng && (!mapId || source.id.endsWith(':'+mapId)) ? point({lat:Number(lat),lng:Number(lng),label:location,kind:'approximate'}) : null;
     const city = source.site === 'sahibinden' ? location.split(',')[0].trim() : location.split(',').at(-1).trim();
-    return {...source, city, title: clean(data.title), price: clean(price, 80), year: clean(data.specs.yil, 10), km: clean(data.specs.km || data.specs.kilometre, 40), model: clean([data.specs.marka, data.specs.seri, data.specs.model].filter(Boolean).join(' ')), body: clean(data.rawBody), location};
+    return {...source, city, title: clean(data.title), price: clean(price, 80), year: clean(data.specs.yil, 10), km: clean(data.specs.km || data.specs.kilometre, 40), model: clean([data.specs.marka, data.specs.seri, data.specs.model].filter(Boolean).join(' ')), body: clean(data.rawBody), location, coords};
   }
   function sanitize(value) {
     const source = identity(value?.url);
     if (!source) throw Error('Geçerli bir Sahibinden veya arabam.com ilanı gerekli.');
     const result = {...source};
     for (const field of ['title', 'price', 'year', 'km', 'model', 'body', 'location', 'city']) result[field] = clean(value[field]);
+    result.coords = point(value.coords);
     return result;
   }
   function candidates(response) {

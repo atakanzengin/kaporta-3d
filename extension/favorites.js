@@ -74,7 +74,7 @@
     element.append(heading, node('p', item.price || 'Fiyat okunamadı', 'price'));
     element.append(node('p', [item.year && item.year + ' model', item.km && item.km.replace(/\s*km$/i, '') + ' km', item.body].filter(Boolean).join(' · '), 'specs'));
     element.append(node('p', item.location || 'Konum belirtilmemiş', 'location'));
-    element.append(node('p', !item.coords ? 'Haritada konum gerekli' : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'));
+    element.append(node('p', !item.coords ? (item.location ? 'Adres okundu · Haritada henüz bulunamadı' : 'İlan adresi henüz okunamadı') : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'));
     const plan = node('label', null, 'plan');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
@@ -99,7 +99,7 @@
     const refresh = button(activeRefresh.has(item.id) ? 'Güncelleniyor…' : 'Güncelle', async () => {
       try {
         const result = await refreshOne(item);
-        $('#refresh-progress').textContent = result.complete ? 'İlan bilgileri güncellendi.' : 'Güncellendi; ilanda bazı bilgiler bulunamadı.';
+        $('#refresh-progress').textContent = result.complete ? 'İlan güncellendi ve konumu haritaya eklendi.' : result.record?.location && !result.record.coords ? (result.locationError || 'İlan güncellendi; adres haritada bulunamadı.') : 'Güncellendi; ilanda bazı bilgiler bulunamadı.';
         await locateMissing();
       } catch(error) { $('#refresh-progress').textContent = error.message; }
     });
@@ -264,7 +264,7 @@
     setPoint({lat: event.latlng.lat, lng: event.latlng.lng, kind: 'manual', label: $('#location-search').value});
   });
   function needsRefresh(item) {
-    return !item.location || !item.year || !item.km || ['failed','partial'].includes(item.refreshStatus);
+    return !item.coords || !item.location || !item.year || !item.km || ['failed','partial'].includes(item.refreshStatus);
   }
   async function refreshOne(item) {
     if (activeRefresh.has(item.id)) throw Error('Bu ilan zaten güncelleniyor.');
