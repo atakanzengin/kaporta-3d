@@ -59,3 +59,5 @@ Harita ekranında **Tümünü güncelle** bütün kayıtları; **Eksikleri tamam
 Harita konumu okunurken önce ilanın `#gmap` üzerindeki doğrulanmış koordinatı kullanılır. Bunlar yaklaşık ilan konumu olarak gösterilir. Koordinat bulunamazsa adres araması önce tam adresi, sonra ilçe/il merkezini dener. Konum bulunmadan güncelleme tam başarılı sayılmaz; harita konumu eksik kayıtlar Eksikleri tamamla kuyruğuna dahil edilir.
 
 Favorilerim ve Harita listesindeki kartlarda ve harita bilgi kutularında yıllık ortalama km ile 15.000 km/yıl referanslı kullanım puanı gösterilir. Hesap 3D panelle aynı işlevi kullanır; model yılı ve kilometre eksikse puan üretilmez. Hesabın ayrıntısı özetin üzerinde bekleyince görünür.
+
+Harita ekranı kompakt araç kartları, açılır Liste işlemleri alanı ve araç başına üç nokta menüsüyle düzenlenmiştir. Sahibinden hızlı ekleme düğmesi satır içinde sabit 68 × 21 px boyutundadır; işlem durumu kısa süreli bir bildirimde gösterilir ve satır yüksekliğini değiştirmez.

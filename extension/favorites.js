@@ -82,14 +82,14 @@
   function card(item) {
     const element = node('article', null, 'card' + (selected === item.id ? ' selected' : ''));
     element.dataset.id = item.id;
-    element.append(node('span', item.site === 'sahibinden' ? 'Sahibinden' : 'arabam.com', 'site'));
+    element.append(node('span', item.site === 'sahibinden' ? 'Sahibinden' : 'arabam.com', 'site '+item.site));
     const heading = node('h2');
     heading.append(link(item.title || item.model || 'Araç ilanı', item.url));
     element.append(heading, node('p', item.price || 'Fiyat okunamadı', 'price'));
     element.append(node('p', [item.year && item.year + ' model', item.km && item.km.replace(/\s*km$/i, '') + ' km', item.body].filter(Boolean).join(' · '), 'specs'));
     element.append(mileageSummary(item));
     element.append(node('p', item.location || 'Konum belirtilmemiş', 'location'));
-    element.append(node('p', !item.coords ? (item.location ? 'Adres okundu · Haritada henüz bulunamadı' : 'İlan adresi henüz okunamadı') : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'));
+    element.append(node('p', !item.coords ? (item.location ? 'Adres okundu · Haritada henüz bulunamadı' : 'İlan adresi henüz okunamadı') : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'+(!item.coords?' unresolved':'' )));
     const plan = node('label', null, 'plan');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
@@ -100,11 +100,15 @@
       catch (error) { checkbox.checked = !checkbox.checked; reportError(error); }
       finally { checkbox.disabled = false; }
     });
-    plan.append(checkbox, document.createTextNode('Ziyaret listeme ekle'));
+    checkbox.setAttribute('aria-label','Ziyaret listeme ekle');
+    plan.append(checkbox, document.createTextNode('Ziyaret listesi'));
     const actions = node('div', null, 'card-actions');
-    const show = button('Haritada göster', () => focus(item));
+    const primary = node('div',null,'card-primary');
+    const show = button('Haritada', () => focus(item));
     show.disabled = !item.coords;
-    actions.append(show, button('Konumu düzenle', () => startEditing(item)), link('İlanı aç ↗', item.url));
+    show.setAttribute('aria-label','Haritada göster');
+    primary.append(show,link('İlan ↗',item.url));
+    actions.append(button('Konumu düzenle', () => startEditing(item)));
     actions.append(button('Kaldır', async () => {
       await request({type: 'removeFavorite', id: item.id});
       $('#message').textContent = 'İlan favorilerden kaldırıldı.';
@@ -123,7 +127,12 @@
     if (item.refreshStatus === 'failed') element.append(node('p',item.refreshError || 'Güncellenemedi; tekrar deneyebilirsin.','refresh-note failed'));
     else if (item.refreshStatus === 'partial') element.append(node('p','İlanda bazı bilgiler bulunamadı.','refresh-note'));
     else if (item.detailsUpdatedAt) element.append(node('p','Bilgiler güncellendi · '+new Date(item.detailsUpdatedAt).toLocaleString('tr-TR'),'refresh-note'));
-    element.append(plan, actions);
+    const menu=node('details',null,'card-menu'),trigger=node('summary','•••');
+    trigger.setAttribute('aria-label',(item.title || 'Araç')+' işlemleri');
+    menu.append(trigger,actions);
+    const bottom=node('div',null,'card-bottom');
+    bottom.append(plan,primary,menu);
+    element.append(bottom);
     return element;
   }
   function renderMap(visible) {
@@ -313,6 +322,14 @@
       await locateMissing();
     } finally {bulkRefreshing=false;stopRefresh=false;render();}
   }
+  document.addEventListener('click',event=>{
+    for(const menu of document.querySelectorAll('.card-menu[open]')) if(!menu.contains(event.target))menu.open=false;
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    const menu=document.querySelector('.card-menu[open]');
+    if(menu){menu.open=false;menu.querySelector('summary').focus();}
+  });
   $('#refresh-all').addEventListener('click',()=>refreshMany(false).catch(reportError));
   $('#refresh-missing').addEventListener('click',()=>refreshMany(true).catch(reportError));
   $('#stop-refresh').addEventListener('click',()=>{stopRefresh=true;$('#refresh-progress').textContent='Durduruluyor… Açık olan ilanın işlemi tamamlanacak.';render();});

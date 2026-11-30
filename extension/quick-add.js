@@ -21,9 +21,9 @@
   function update(mount) {
     if (mount.busy) return;
     const exists = saved.has(mount.id);
-    mount.button.textContent = exists ? '✓ Kaporta’da kayıtlı' : '+ Kaporta’ya ekle';
-    mount.button.title = exists ? 'Kaydı güncellemek ve eksik bilgileri tamamlamak için tıkla' : 'Kaporta 3D favorilerine ekle';
-    mount.button.setAttribute('aria-label', mount.button.textContent);
+    mount.button.textContent = exists ? '✓ Kaporta' : '+ Kaporta';
+    mount.button.title = mount.lastMessage || (exists ? 'Kaporta’da kayıtlı · Bilgilerini güncelle' : 'Kaporta 3D favorilerine ekle');
+    mount.button.setAttribute('aria-label',exists ? 'Kaporta’da kayıtlı, güncelle' : 'Kaporta 3D favorilerine ekle');
     mount.button.dataset.saved = String(exists);
   }
   function mount(row, source) {
@@ -35,15 +35,16 @@
     host.className = 'kaporta-quick-add';
     const shadow = host.attachShadow({mode:'open'});
     const style = document.createElement('style');
-    style.textContent = `:host{display:block;margin-top:6px;max-width:100%;line-height:1.3}button{font:500 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-sizing:border-box;border:1px solid #c7dace;border-radius:6px;padding:5px 8px;background:#f1f7f2;color:#315b40;white-space:nowrap;cursor:pointer}button:hover{background:#e3eee6}button:focus-visible{outline:2px solid #386d4b;outline-offset:2px}button:disabled{opacity:.65;cursor:wait}button[data-saved=true]{background:#fff;color:#557563;border-color:#dbe5de}.status{display:block;max-width:230px;white-space:normal;font:10px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#65796c;margin-top:3px}.status:empty{display:none}`;
+    style.textContent = `:host{display:inline-flex;vertical-align:middle;position:relative;margin:0 0 0 6px;line-height:1;max-width:100%}button{font:500 10px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-sizing:border-box;width:68px;height:21px;border:1px solid #dce4de;border-radius:5px;padding:0 5px;background:#f7faf7;color:#52735b;white-space:nowrap;cursor:pointer;vertical-align:middle}button:hover{background:#eaf2ec;border-color:#a8c5b1;color:#315b40}button:focus-visible{outline:2px solid #386d4b;outline-offset:2px}button:disabled{opacity:.65;cursor:wait}button[data-saved=true]{background:transparent;color:#7a8a7d;border-color:transparent}.status{position:absolute;z-index:9999;top:27px;left:0;box-sizing:border-box;width:220px;padding:8px 10px;border:1px solid #dce5df;border-radius:7px;background:#fff;box-shadow:0 4px 16px #173c2322;white-space:normal;text-align:left;font:11px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#506757;pointer-events:none}.status:empty,.status[hidden]{display:none}:host([data-align=end]) .status{left:auto;right:0}`;
     const button = document.createElement('button');
     button.type = 'button';
     const status = document.createElement('span');
     status.className = 'status';
     status.setAttribute('role','status');
     shadow.append(style,button,status);
+    if(target.matches('.favorite-classified-list-card__right, .favorite-classified-list-card__mobile-actions'))host.dataset.align='end';
     target.append(host);
-    const state = {host,button,status,id:source.id,busy:false};
+    const state = {host,button,status,id:source.id,busy:false,lastMessage:'',toastTimer:null};
     mounts.set(row,state);
     update(state);
     // Cards often navigate on their own click handler. Keep this action local.
@@ -56,13 +57,16 @@
       if (!current || current.id !== state.id) { scan(); return; }
       state.busy = true;
       button.disabled = true;
-      button.textContent = 'Ekleniyor…';
+      button.textContent = '··· Kaporta';
+      clearTimeout(state.toastTimer);
+      status.hidden=false;
       status.textContent = '';
+      state.lastMessage='';
       try {
         const listing = F.cardListing(row,current.url);
         await request({type:'saveQuickFavorite',listing});
         saved.add(current.id);
-        button.textContent = '✓ Eklendi · İlan güncelleniyor…';
+        button.textContent = '··· Kaporta';
         try {
           const result = await request({type:'refreshFavorite',url:current.url});
           status.textContent = result.complete ? 'Bilgileri ve harita konumu tamamlandı.' : 'Kaydedildi. İlanda bazı bilgiler bulunamadı; harita ekranından topluca yeniden deneyebilirsin.';
@@ -74,7 +78,9 @@
       } finally {
         state.busy = false;
         button.disabled = false;
+        state.lastMessage=status.textContent;
         update(state);
+        state.toastTimer=setTimeout(()=>{status.hidden=true;},4500);
       }
     });
   }

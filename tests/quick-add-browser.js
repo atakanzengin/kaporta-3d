@@ -10,7 +10,7 @@
     await clickAndWait(hosts()[0]);const item=quickTest.store['favorite:sahibinden:1353758339'];
     const initial=quickTest.requests.find(r=>r.type==='saveQuickFavorite').listing;assert(initial.title==='Örnek Rapid'&&initial.year==='2015'&&initial.km==='145.000'&&initial.location==='Ankara, Çankaya'&&initial.price==='800.000 TL','Kart bilgileri eşleşmedi');
     assert(quickTest.requests.some(r=>r.type==='refreshFavorite'),'İlan otomatik güncellenmedi');
-    assert(hosts()[0].shadowRoot.querySelector('button').textContent.includes('kayıtlı'),'Kayıtlı durumu görünmüyor');
+    assert(hosts()[0].shadowRoot.querySelector('button').dataset.saved==='true','Kayıtlı durumu görünmüyor');
   });
   await check('Favori kısa bağlantı kaydı detaydan konum, yıl ve km ile tamamlanır',async()=>{
     await clickAndWait(hosts()[1]);const item=quickTest.store['favorite:sahibinden:1353880984'];

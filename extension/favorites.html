@@ -10,15 +10,16 @@
 <body>
   <header class="topbar">
     <a class="brand" href="https://apps.atakanzengin.com/kaporta-3d" target="_blank" rel="noreferrer"><span>3D</span>Kaporta</a>
-    <div><h1>Favorilerim ve Harita</h1><p>Sahibinden ve arabam.com ilanların tek yerde.</p></div>
-    <button id="fit-map">Tüm konumları göster</button>
+    <div class="page-heading"><h1>Favorilerim <span>ve Harita</span></h1><p>Bir sonraki aracın, tek bir haritada.</p></div><span class="local-badge">Bu tarayıcıda kayıtlı</span>
   </header>
   <main>
     <aside aria-label="Favori ilanlar">
       <div class="filters">
-        <label class="search-label">İlanlarda ara<input id="search" type="search" placeholder="Model, konum veya ilan başlığı"></label>
+        <label class="search-label"><span class="sr-only">İlanlarda ara</span><span aria-hidden="true" class="search-icon">⌕</span><input id="search" type="search" placeholder="Araç veya konum ara…"></label>
         <div class="filter-row"><select id="source" aria-label="İlan sitesi"><option value="">Tüm siteler</option><option value="sahibinden">Sahibinden</option><option value="arabam">arabam.com</option></select><select id="view" aria-label="Liste görünümü"><option value="all">Tüm favoriler</option><option value="planned">Ziyaret listem</option><option value="unlocated">Konumu eksik</option></select></div>
-        <div class="refresh-tools"><button id="refresh-all">Tümünü güncelle</button><button id="refresh-missing">Eksikleri tamamla</button><button id="stop-refresh" hidden>Durdur</button></div><p id="refresh-progress" role="status" aria-live="polite"></p><p class="refresh-help">İlanlar sırayla arka planda açılır, bilgileri alınıp kapatılır. Bu ekran açık kalsın. Elle düzelttiğin konumlar korunur.</p><p id="summary"></p><button id="locate-missing">Eksik konumları bul</button>
+        <details class="list-tools"><summary>Liste işlemleri <span aria-hidden="true">⌄</span></summary><div class="tool-content"><div class="refresh-tools"><button id="refresh-all">Tümünü güncelle</button><button id="refresh-missing">Eksikleri tamamla</button><button id="locate-missing">Konumları bul</button></div><p class="refresh-help">İlanlar sırayla açılıp güncellenir. Bu ekran açık kalsın; elle seçtiğin konumlar korunur.</p></div></details>
+        <div class="refresh-state"><p id="refresh-progress" role="status" aria-live="polite"></p><button id="stop-refresh" hidden>Durdur</button></div>
+        <div class="list-heading"><h2>Araçlarım</h2><p id="summary"></p></div>
       </div>
       <section id="editor" hidden aria-labelledby="edit-title">
         <div class="section-head"><h2 id="edit-title">Konumu düzenle</h2><button id="cancel-edit" aria-label="Konum düzenlemeyi kapat">×</button></div>
@@ -35,7 +36,7 @@
       <div id="list"></div>
       <footer>Favoriler bu tarayıcıda saklanır. Haritada il/ilçe/mahalle merkezleri yaklaşık olarak gösterilir. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Harita hatası bildir</a></footer>
     </aside>
-    <section class="map-area" aria-label="Favorilerin haritası"><div id="map"></div><div class="map-caption">Yaklaşık konumlar kesikli çemberle gösterilir. Aynı konumdaki ilanlar tek işarette birlikte listelenir.</div></section>
+    <section class="map-area" aria-label="Favorilerin haritası"><div id="map"></div><div class="map-toolbar"><span>Konumlar</span><button id="fit-map" title="Listedeki tüm konumları haritaya sığdır">⊡ <span>Tümünü göster</span></button></div><div class="map-caption"><span class="approx-ring" aria-hidden="true"></span> Kesikli halka: yaklaşık ilan konumu</div></section>
   </main>
   <script src="vendor/leaflet.js"></script>
   <script src="vendor/maplibre-gl-csp.js"></script><script src="vendor/leaflet-maplibre-gl.js"></script><script src="favorites-core.js"></script>
