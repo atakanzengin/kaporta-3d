@@ -65,6 +65,20 @@
     const card = document.querySelector('[data-id="' + item.id + '"]');
     card?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   }
+  function mileageSummary(item) {
+    const value = KaportaParser.mileageSummary({yil:item.year,km:item.km});
+    if (!value) return node('p','Yıllık kullanım puanı için yıl ve km bilgisi gerekli.','mileage-unavailable');
+    const summary = node('div',null,'mileage-summary');
+    summary.setAttribute('role','group');
+    summary.setAttribute('aria-label','Yıllık kilometre ve kullanım puanı');
+    summary.title = value.year+' model · '+value.km.toLocaleString('tr-TR')+' km / '+value.years+' yıl. Puan: min(100, 15.000 / yıllık km × 100).';
+    const average = node('div');
+    average.append(node('strong',Math.round(value.annualKm).toLocaleString('tr-TR')+' km/yıl'),node('span','Yıllık ortalama · 15.000 km referansı','mileage-caption'));
+    const score = node('div',null,'usage-score '+(value.score>=80?'good':value.score>=60?'medium':'high'));
+    score.append(node('span','Kullanım puanı'),node('strong',value.score+' / 100'));
+    summary.append(average,score);
+    return summary;
+  }
   function card(item) {
     const element = node('article', null, 'card' + (selected === item.id ? ' selected' : ''));
     element.dataset.id = item.id;
@@ -73,6 +87,7 @@
     heading.append(link(item.title || item.model || 'Araç ilanı', item.url));
     element.append(heading, node('p', item.price || 'Fiyat okunamadı', 'price'));
     element.append(node('p', [item.year && item.year + ' model', item.km && item.km.replace(/\s*km$/i, '') + ' km', item.body].filter(Boolean).join(' · '), 'specs'));
+    element.append(mileageSummary(item));
     element.append(node('p', item.location || 'Konum belirtilmemiş', 'location'));
     element.append(node('p', !item.coords ? (item.location ? 'Adres okundu · Haritada henüz bulunamadı' : 'İlan adresi henüz okunamadı') : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'));
     const plan = node('label', null, 'plan');
@@ -136,6 +151,7 @@
         const title = link(entry.title || 'Araç ilanı', entry.url);
         title.className = 'popup-title';
         detail.append(title, node('div', [entry.price, entry.year, entry.km].filter(Boolean).join(' · '), 'popup-info'));
+        detail.append(mileageSummary(entry));
         detail.append(node('div', entry.coords.kind === 'manual' ? 'Elle işaretlendi' : 'Yaklaşık konum', 'popup-info'), button('Listede göster', () => focus(entry)));
         popup.append(detail);
       }

@@ -1,6 +1,6 @@
 {
   "name": "kaporta-3d",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "description": "Sahibinden araç ilanları için 3D kaporta şeması",
   "scripts": {
     "test": "node --test tests/*.test.cjs",
