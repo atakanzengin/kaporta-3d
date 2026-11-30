@@ -26,7 +26,7 @@ Yıllık kilometre = toplam kilometre / (mevcut yıl − model yılı). En az bi
 
 ## Gizlilik
 
-3D panel desteklenen sitelerin /ilan/ sayfalarında çalışır. Sahibinden arama sonuçları ve banaozel.sahibinden.com/favori-ilanlar sayfalarındaki araç kartlarında hızlı ekleme butonu da bulunur. Sayfadaki açık alanları yerel olarak okur. Favoriler bu tarayıcının chrome.storage.local alanında saklanır. Harita için OpenFreeMap, adres araması için Photon / OpenStreetMap kullanılır. Hızlı eklemede yalnızca tıklanan ilan, eksik konum/yıl/km bilgileri için hesap bilgileri gönderilmeden alınmaya çalışılır; erişilemiyorsa kart bilgisi korunur. Adres araması sırasında yalnızca konum sorgusu Photon servisine gönderilir. Harita sağlayıcısı görüntülenen bölgeye ait harita verilerini sağlar. Yol tarifi bağlantısına basıldığında seçili koordinatlar Google Maps ile açılır. Hesap veya API anahtarı istemez. Eksik veya çelişkili parça bilgileri belirtilmemiş gösterilir. İlan açıklamasından parça durumu tahmin edilmez.
+3D panel desteklenen sitelerin /ilan/ sayfalarında çalışır. Sahibinden arama sonuçları ve banaozel.sahibinden.com/favori-ilanlar sayfalarındaki araç kartlarında hızlı ekleme butonu da bulunur. Sayfadaki açık alanları yerel olarak okur. Favoriler bu tarayıcının chrome.storage.local alanında saklanır. Harita için OpenFreeMap, adres araması için Photon / OpenStreetMap kullanılır. Hızlı eklemede seçilen ilan mevcut tarayıcı oturumunda arka plan sekmesinde açılır; bilgileri okunduktan sonra bu geçici sekme kapatılır. Erişilemiyorsa kart bilgisi korunur. Adres araması sırasında yalnızca konum sorgusu Photon servisine gönderilir. Harita sağlayıcısı görüntülenen bölgeye ait harita verilerini sağlar. Yol tarifi bağlantısına basıldığında seçili koordinatlar Google Maps ile açılır. Hesap veya API anahtarı istemez. Eksik veya çelişkili parça bilgileri belirtilmemiş gösterilir. İlan açıklamasından parça durumu tahmin edilmez.
 
 ## Geliştirme
 
@@ -48,6 +48,10 @@ Harita motorları Leaflet 1.9.4, MapLibre GL JS 4.7.1 ve MapLibre GL Leaflet 0.0
 
 ### Listeden hızlı ekleme
 
-Sahibinden arama sonuçlarında ve Favori ilanlarım listesindeki yayında olan araç kartlarında **+ Kaporta’ya ekle** düğmesine basın. Kayıtlı araçta **✓ Kaporta’da kayıtlı** görünür; tekrar basıldığında mevcut kayıt güncellenir. Favori kartında konum, yıl veya km yoksa yalnızca seçilen ilanın açık sayfası okunmaya çalışılır. Erişim engelinde kayıt korunur; ilanı açıp Kaporta panelinden güncelleyebilir veya haritada konum ekleyebilirsiniz. Sitedeki mevcut favori listeniz değişmez.
+Sahibinden arama sonuçlarında ve Favori ilanlarım listesindeki yayında olan araç kartlarında **+ Kaporta’ya ekle** düğmesine basın. Kayıtlı araçta **✓ Kaporta’da kayıtlı** görünür; tekrar basıldığında mevcut kayıt güncellenir. Her eklemede seçilen ilan arka planda açılıp konum, yıl, km ve fiyat bilgileri otomatik güncellenir. Erişim engelinde kayıt korunur; ilanı açıp Kaporta panelinden güncelleyebilir veya haritada konum ekleyebilirsiniz. Sitedeki mevcut favori listeniz değişmez.
 
 `tests/quick-add.html` tarayıcıda hızlı ekleme, eksik alan tamamlama, hatadan sonra kayıt koruma ve dinamik satır güncellemelerini doğrular.
+
+### Toplu güncelleme
+
+Harita ekranında **Tümünü güncelle** bütün kayıtları; **Eksikleri tamamla** bilgisi eksik veya son güncellemesi başarısız kayıtları sırayla yeniler. **Durdur** açık olan ilanın işi bittikten sonra kuyruğu durdurur. Harita ekranını açık tutun. Her araçta ayrıca Güncelle düğmesi bulunur. Elle işaretlenmiş konumlar ve ziyaret sırası korunur; erişilemeyen ilan silinmez. Site doğrulaması otomatik çözülmez, ilgili kayıtta hata gösterilir. Yeni konumlar harita açıkken otomatik bulunmaya çalışılır.

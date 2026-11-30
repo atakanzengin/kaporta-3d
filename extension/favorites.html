@@ -18,7 +18,7 @@
       <div class="filters">
         <label class="search-label">İlanlarda ara<input id="search" type="search" placeholder="Model, konum veya ilan başlığı"></label>
         <div class="filter-row"><select id="source" aria-label="İlan sitesi"><option value="">Tüm siteler</option><option value="sahibinden">Sahibinden</option><option value="arabam">arabam.com</option></select><select id="view" aria-label="Liste görünümü"><option value="all">Tüm favoriler</option><option value="planned">Ziyaret listem</option><option value="unlocated">Konumu eksik</option></select></div>
-        <p id="summary"></p><button id="locate-missing">Eksik konumları bul</button>
+        <div class="refresh-tools"><button id="refresh-all">Tümünü güncelle</button><button id="refresh-missing">Eksikleri tamamla</button><button id="stop-refresh" hidden>Durdur</button></div><p id="refresh-progress" role="status" aria-live="polite"></p><p class="refresh-help">İlanlar sırayla arka planda açılır, bilgileri alınıp kapatılır. Bu ekran açık kalsın. Elle düzelttiğin konumlar korunur.</p><p id="summary"></p><button id="locate-missing">Eksik konumları bul</button>
       </div>
       <section id="editor" hidden aria-labelledby="edit-title">
         <div class="section-head"><h2 id="edit-title">Konumu düzenle</h2><button id="cancel-edit" aria-label="Konum düzenlemeyi kapat">×</button></div>

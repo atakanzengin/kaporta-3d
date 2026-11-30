@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Favorilerim ve Harita · Kaporta 3D</title>
+  <link rel="stylesheet" href="../extension/vendor/leaflet.css"><link rel="stylesheet" href="../extension/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="../extension/favorites.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="https://apps.atakanzengin.com/kaporta-3d" target="_blank" rel="noreferrer"><span>3D</span>Kaporta</a>
+    <div><h1>Favorilerim ve Harita</h1><p>Sahibinden ve arabam.com ilanların tek yerde.</p></div>
+    <button id="fit-map">Tüm konumları göster</button>
+  </header>
+  <main>
+    <aside aria-label="Favori ilanlar">
+      <div class="filters">
+        <label class="search-label">İlanlarda ara<input id="search" type="search" placeholder="Model, konum veya ilan başlığı"></label>
+        <div class="filter-row"><select id="source" aria-label="İlan sitesi"><option value="">Tüm siteler</option><option value="sahibinden">Sahibinden</option><option value="arabam">arabam.com</option></select><select id="view" aria-label="Liste görünümü"><option value="all">Tüm favoriler</option><option value="planned">Ziyaret listem</option><option value="unlocated">Konumu eksik</option></select></div>
+        <div class="refresh-tools"><button id="refresh-all">Tümünü güncelle</button><button id="refresh-missing">Eksikleri tamamla</button><button id="stop-refresh" hidden>Durdur</button></div><p id="refresh-progress" role="status" aria-live="polite"></p><p class="refresh-help">İlanlar sırayla arka planda açılır, bilgileri alınıp kapatılır. Bu ekran açık kalsın. Elle düzelttiğin konumlar korunur.</p><p id="summary"></p><button id="locate-missing">Eksik konumları bul</button>
+      </div>
+      <section id="editor" hidden aria-labelledby="edit-title">
+        <div class="section-head"><h2 id="edit-title">Konumu düzenle</h2><button id="cancel-edit" aria-label="Konum düzenlemeyi kapat">×</button></div>
+        <p id="editing-title"></p>
+        <form id="location-form"><label>İl, ilçe, mahalle veya adres<input id="location-search" maxlength="250" required minlength="3" autocomplete="off"></label><button type="submit">Adresi bul</button></form>
+        <p class="muted">Adres araması Photon / OpenStreetMap servisine gönderilir. Haritada tıklayarak veya pini sürükleyerek de seçebilirsin.</p>
+        <div id="location-results" aria-live="polite"></div>
+        <p id="point-label"></p>
+        <button id="save-location" disabled>Konumu kaydet</button>
+      </section>
+      <section id="route-panel" hidden aria-labelledby="route-title"><h2 id="route-title">Ziyaret sırası</h2><p class="muted">Sırayı oklarla değiştir. Yol tarifi seçtiğin konumlarla Google Maps'te açılır.</p><ol id="route-list"></ol><div id="route-links"></div><p id="route-warning" class="muted"></p></section>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div id="empty" hidden><h2>Görmek istediğin araçları bir araya getir.</h2><p>Bir araç ilanında Kaporta panelindeki <strong>Listeme ekle</strong> düğmesine bas. İlanlar burada kaydedilir ve konumları haritada gösterilir.</p><a href="https://www.sahibinden.com/otomobil" target="_blank" rel="noreferrer">Sahibinden'e git ↗</a><a href="https://www.arabam.com/ikinci-el/otomobil" target="_blank" rel="noreferrer">arabam.com'a git ↗</a></div>
+      <div id="list"></div>
+      <footer>Favoriler bu tarayıcıda saklanır. Haritada il/ilçe/mahalle merkezleri yaklaşık olarak gösterilir. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Harita hatası bildir</a></footer>
+    </aside>
+    <section class="map-area" aria-label="Favorilerin haritası"><div id="map"></div><div class="map-caption">Yaklaşık konumlar kesikli çemberle gösterilir. Aynı konumdaki ilanlar tek işarette birlikte listelenir.</div></section>
+  </main>
+  <script src="../extension/vendor/leaflet.js"></script>
+  <script src="../extension/vendor/maplibre-gl-csp.js"></script><script src="../extension/vendor/leaflet-maplibre-gl.js"></script><script src="../extension/favorites-core.js"></script>
+  <script src="refresh-mock.js"></script><script src="../extension/favorites.js"></script>
+</body>
+</html>

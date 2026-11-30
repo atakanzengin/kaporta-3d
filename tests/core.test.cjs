@@ -52,7 +52,7 @@ test('eklenti ilan, arama ve favori sayfalarında dar kapsamlı izinler kullanı
   const manifest=require('../extension/manifest.json');
   assert.equal(manifest.manifest_version,3);
   assert.deepEqual(manifest.content_scripts[0].matches,['https://*.sahibinden.com/ilan/*','https://*.arabam.com/ilan/*']);
-  assert.deepEqual(manifest.permissions,['storage']);assert.deepEqual(manifest.host_permissions,['https://photon.komoot.io/*','https://www.sahibinden.com/*']);
+  assert.deepEqual(manifest.permissions,['storage']);assert.deepEqual(manifest.host_permissions,['https://photon.komoot.io/*','https://www.sahibinden.com/*','https://www.arabam.com/ilan/*']);
   assert.deepEqual(manifest.content_scripts[1].matches,['https://www.sahibinden.com/*','https://banaozel.sahibinden.com/favori-ilanlar*']);
   for(const f of manifest.content_scripts[0].js)assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'../extension',f)));
 });

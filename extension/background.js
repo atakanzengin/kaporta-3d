@@ -3,6 +3,7 @@ importScripts('favorites-core.js');
 const F = KaportaFavorites;
 let writes = Promise.resolve();
 let searches = Promise.resolve();
+let refreshes = Promise.resolve();
 const keyFor = id => 'favorite:' + id;
 const validId = id => /^(sahibinden|arabam):\d{6,}$/.test(id);
 async function searchLocation(query) {
@@ -38,6 +39,7 @@ async function write(message) {
     const location = previous?.coords?.kind === 'manual' ? previous.location : listing.location || previous?.location || '';
     const coords = previous?.coords?.kind === 'manual' || previous?.location === location ? previous?.coords : null;
     const record = {...previous, ...listing, location, coords, createdAt: previous?.createdAt || Date.now(), updatedAt: Date.now()};
+    if (message.type === 'saveFavorite') {record.detailsUpdatedAt=Date.now();record.refreshStatus=['location','year','km'].every(field=>listing[field])?'updated':'partial';record.refreshError='';}
     await chrome.storage.local.set({[key]: record});
     return record;
   }
@@ -45,6 +47,27 @@ async function write(message) {
   const key = keyFor(message.id);
   const record = (await chrome.storage.local.get(key))[key];
   if (!record) throw Error('İlan favorilerde bulunamadı.');
+  if (message.type === 'completeFavorite') {
+    const listing = F.sanitize(message.listing);
+    const merged = {...record};
+    for (const field of ['title','price','year','km','model','body','location','city']) {
+      if (listing[field] && !(field === 'title' && listing.title === 'Araç ilanı') && !(record.coords?.kind === 'manual' && ['location','city'].includes(field))) merged[field] = listing[field];
+    }
+    if (record.coords?.kind !== 'manual' && merged.location !== record.location) merged.coords = null;
+    merged.url = listing.url;
+    merged.updatedAt = Date.now();
+    merged.detailsUpdatedAt = Date.now();
+    merged.refreshError = '';
+    const missing = ['location','year','km'].filter(field=>!listing[field]);
+    merged.refreshStatus = missing.length ? 'partial' : 'updated';
+    await chrome.storage.local.set({[key]:merged});
+    return {record:merged,complete:!missing.length,missing};
+  }
+  if (message.type === 'refreshFailed') {
+    const updated = {...record,refreshStatus:'failed',refreshError:F.clean(message.error,300)};
+    await chrome.storage.local.set({[key]:updated});
+    return updated;
+  }
   if (message.type === 'removeFavorite') {
     await chrome.storage.local.remove(key);
     return record;
@@ -56,6 +79,7 @@ async function write(message) {
       patch.visitOrder = message.patch.planned ? record.visitOrder || Date.now() : null;
     }
     if ('visitOrder' in message.patch && Number.isFinite(message.patch.visitOrder)) patch.visitOrder = message.patch.visitOrder;
+    if ('coords' in message.patch && message.patch.coords?.kind !== 'manual' && (record.coords?.kind === 'manual' || ('expectedLocation' in message.patch && record.location !== message.patch.expectedLocation))) return record;
     if ('coords' in message.patch) {
       patch.coords = F.point(message.patch.coords);
       if (!patch.coords) throw Error('Geçerli harita konumu gerekli.');
@@ -67,6 +91,48 @@ async function write(message) {
   }
   throw Error('İşlem desteklenmiyor.');
 }
+function enqueueWrite(message) {
+  const task = writes.then(()=>write(message));
+  writes = task.catch(()=>{});
+  return task;
+}
+async function readListingTab(target) {
+  let tab;
+  try {
+    // Only this temporary tab is closed; the user's existing listing tabs are untouched.
+    tab = await chrome.tabs.create({url:target.url,active:false});
+    const deadline = Date.now()+32000;
+    while (Date.now()<deadline) {
+      const current = await chrome.tabs.get(tab.id);
+      if (current.status === 'complete') {
+        const actual = F.identity(current.url);
+        if (actual && actual.id !== target.id) throw Error('İlan başka bir sayfaya yönlendirildi.');
+        if (actual?.id === target.id) {
+          let response;
+          try { response = await chrome.tabs.sendMessage(tab.id,{type:'readFavoriteListing',id:target.id}); }
+          catch { /* Content scripts may still be initializing after navigation. */ }
+          if (response?.ok && F.identity(response.value?.url)?.id === target.id) return response.value;
+          if (response && !response.ok) throw Error(response.error || 'İlan okunamadı.');
+        }
+      }
+      await new Promise(resolve=>setTimeout(resolve,600));
+    }
+    throw Error('İlan süresinde yüklenemedi. Site doğrulaması veya erişim engeli olabilir.');
+  } finally {
+    if (tab?.id != null) await chrome.tabs.remove(tab.id).catch(()=>{});
+  }
+}
+async function refreshFavorite(target) {
+  const exists = (await chrome.storage.local.get(keyFor(target.id)))[keyFor(target.id)];
+  if (!exists) throw Error('İlan favorilerde bulunamadı.');
+  try {
+    const listing = await readListingTab(target);
+    return await enqueueWrite({type:'completeFavorite',id:target.id,listing});
+  } catch (error) {
+    await enqueueWrite({type:'refreshFailed',id:target.id,error:error.message}).catch(()=>{});
+    throw error;
+  }
+}
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
   const page = sender.url?.startsWith(chrome.runtime.getURL('favorites.html'));
@@ -74,16 +140,11 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   let task;
   if (message.type === 'openFavorites') task = chrome.runtime.openOptionsPage();
   else if (message.type === 'searchLocation' && page) task = enqueueSearch(message.query);
-  else if (message.type === 'fetchQuickListing' && F.listPage(sender.url)) {
+  else if (message.type === 'refreshFavorite' && (page || F.listPage(sender.url))) {
     const target = F.identity(message.url);
-    if (target?.site !== 'sahibinden') return;
-    task = fetch(target.url, {credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(10000)}).then(async response => {
-      if (!response.ok || F.identity(response.url)?.id !== target.id) throw Error('İlan bilgileri alınamadı.');
-      if (Number(response.headers.get('content-length')) > 3000000) throw Error('İlan sayfası çok büyük.');
-      const html = await response.text();
-      if (html.length > 3000000) throw Error('İlan sayfası çok büyük.');
-      return {html, url:response.url};
-    });
+    if (!target || (!page && target.site !== 'sahibinden')) return;
+    task = refreshes.then(() => refreshFavorite(target));
+    refreshes = task.catch(() => {});
   }
   else if (message.type === 'saveQuickFavorite' && F.listPage(sender.url) && F.identity(message.listing?.url)?.site === 'sahibinden') {
     task = writes.then(() => write(message));

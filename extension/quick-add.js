@@ -62,24 +62,13 @@
         const listing = F.cardListing(row,current.url);
         await request({type:'saveQuickFavorite',listing});
         saved.add(current.id);
-        if (!listing.location || !listing.year || !listing.km) {
-          button.textContent = '✓ Eklendi · Bilgiler alınıyor…';
-          try {
-            const detail = await request({type:'fetchQuickListing',url:current.url});
-            const doc = new DOMParser().parseFromString(detail.html,'text/html');
-            const data = KaportaParser.read(doc);
-            const extra = F.listing(doc,data,detail.url);
-            if (!extra?.location && !extra?.year && !extra?.km) throw Error('Eksik ilan bilgisi');
-            const complete = {...listing};
-            for (const field of ['title','price','year','km','model','body','location','city']) {
-              if (extra[field] && (field !== 'title' || extra.title !== 'Araç ilanı')) complete[field] = extra[field];
-            }
-            await request({type:'saveQuickFavorite',listing:complete});
-            status.textContent = 'Favorilere eklendi.';
-          } catch {
-            status.textContent = 'Kaydedildi. Eksik bilgileri ilanı açarak güncelleyebilir, konumu haritada ekleyebilirsin.';
-          }
-        } else status.textContent = 'Favorilere eklendi.';
+        button.textContent = '✓ Eklendi · İlan güncelleniyor…';
+        try {
+          const result = await request({type:'refreshFavorite',url:current.url});
+          status.textContent = result.complete ? 'Bilgileri tamamlandı, favorilere eklendi.' : 'Kaydedildi. İlanda bazı bilgiler bulunamadı; harita ekranından topluca yeniden deneyebilirsin.';
+        } catch (error) {
+          status.textContent = 'Kaydedildi, güncellenemedi: ' + error.message;
+        }
       } catch (error) {
         status.textContent = error.message || 'Kaydedilemedi. Tekrar deneyin.';
       } finally {

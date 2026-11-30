@@ -5,9 +5,11 @@
   window.quickTest = {store,requests:[],failDetails:false};
   window.chrome = {runtime:{id:'quick-add-test',sendMessage:async message => {
     quickTest.requests.push(message);
-    if (message.type === 'fetchQuickListing') {
-      if (quickTest.failDetails) return {ok:false,error:'Servise ulaşılamadı'};
-      return {ok:true,value:{url:'https://www.sahibinden.com/ilan/vasita-otomobil-skoda-test-1353880984/detay',html:'<div class="classifiedDetailTitle"><h1>Örnek favori araç</h1></div><div class="classifiedInfo"><h3>875.000 TL</h3></div><div class="classifiedLocation"><a>İstanbul</a><a>Ataşehir</a></div><dl class="classifiedInfoList"><dt>Yıl</dt><dd>2016</dd><dt>KM</dt><dd>221.000</dd></dl>'}};
+    if (message.type === 'refreshFavorite') {
+      if (quickTest.failDetails) return {ok:false,error:'Site doğrulama istiyor.'};
+      const id=KaportaFavorites.identity(message.url).id,key='favorite:'+id;
+      Object.assign(store[key],{year:'2016',km:'221.000',location:'İstanbul, Ataşehir',city:'İstanbul'});
+      return {ok:true,value:{record:store[key],complete:true}};
     }
     if (message.type === 'saveQuickFavorite') {
       const record = KaportaFavorites.sanitize(message.listing),key='favorite:'+record.id;

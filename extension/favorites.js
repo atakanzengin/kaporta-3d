@@ -16,6 +16,9 @@
   let editPin = null;
   let locating = false;
   let searchSequence = 0;
+  let bulkRefreshing = false;
+  let stopRefresh = false;
+  const activeRefresh = new Set();
   function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text != null) element.textContent = text;
@@ -93,6 +96,18 @@
       if (editing === item.id) endEditing();
       await load();
     }, 'remove'));
+    const refresh = button(activeRefresh.has(item.id) ? 'Güncelleniyor…' : 'Güncelle', async () => {
+      try {
+        const result = await refreshOne(item);
+        $('#refresh-progress').textContent = result.complete ? 'İlan bilgileri güncellendi.' : 'Güncellendi; ilanda bazı bilgiler bulunamadı.';
+        await locateMissing();
+      } catch(error) { $('#refresh-progress').textContent = error.message; }
+    });
+    refresh.disabled = bulkRefreshing || activeRefresh.has(item.id);
+    actions.prepend(refresh);
+    if (item.refreshStatus === 'failed') element.append(node('p',item.refreshError || 'Güncellenemedi; tekrar deneyebilirsin.','refresh-note failed'));
+    else if (item.refreshStatus === 'partial') element.append(node('p','İlanda bazı bilgiler bulunamadı.','refresh-note'));
+    else if (item.detailsUpdatedAt) element.append(node('p','Bilgiler güncellendi · '+new Date(item.detailsUpdatedAt).toLocaleString('tr-TR'),'refresh-note'));
     element.append(plan, actions);
     return element;
   }
@@ -164,6 +179,10 @@
     if (items.length && !visible.length) $('#list').append(node('p', 'Bu filtreye uygun ilan bulunamadı.', 'muted'));
     renderRoute();
     renderMap(visible);
+    $('#refresh-all').disabled = bulkRefreshing || activeRefresh.size > 0 || !items.length;
+    $('#refresh-missing').disabled = bulkRefreshing || activeRefresh.size > 0 || !items.some(needsRefresh);
+    $('#stop-refresh').hidden = !bulkRefreshing;
+    $('#stop-refresh').disabled = stopRefresh;
     $('#locate-missing').disabled = locating || !items.some(item => !item.coords && item.location);
   }
   async function load() {
@@ -244,6 +263,43 @@
     if (!editing) return;
     setPoint({lat: event.latlng.lat, lng: event.latlng.lng, kind: 'manual', label: $('#location-search').value});
   });
+  function needsRefresh(item) {
+    return !item.location || !item.year || !item.km || ['failed','partial'].includes(item.refreshStatus);
+  }
+  async function refreshOne(item) {
+    if (activeRefresh.has(item.id)) throw Error('Bu ilan zaten güncelleniyor.');
+    activeRefresh.add(item.id);
+    render();
+    try {
+      const result = await request({type:'refreshFavorite',url:item.url});
+      await load();
+      return result;
+    } finally {activeRefresh.delete(item.id);render();}
+  }
+  async function refreshMany(onlyMissing) {
+    if (bulkRefreshing || activeRefresh.size) return;
+    const queue = items.filter(item=>!onlyMissing || needsRefresh(item));
+    if (!queue.length) return;
+    bulkRefreshing = true;
+    stopRefresh = false;
+    let done=0, complete=0, partial=0, failed=0;
+    render();
+    try {
+      for (const item of queue) {
+        if (stopRefresh) break;
+        if (!items.some(current=>current.id===item.id)) continue;
+        $('#refresh-progress').textContent = (done+1)+' / '+queue.length+' · '+(item.title || 'İlan')+' güncelleniyor…';
+        try { const result=await refreshOne(item); if(result.complete)complete++;else partial++; }
+        catch {failed++;await load();}
+        done++;
+      }
+      $('#refresh-progress').textContent = (stopRefresh ? 'Durduruldu. ' : 'Tamamlandı. ')+done+'/'+queue.length+' ilan · '+complete+' güncel · '+partial+' eksik bilgi · '+failed+' güncellenemedi.';
+      await locateMissing();
+    } finally {bulkRefreshing=false;stopRefresh=false;render();}
+  }
+  $('#refresh-all').addEventListener('click',()=>refreshMany(false).catch(reportError));
+  $('#refresh-missing').addEventListener('click',()=>refreshMany(true).catch(reportError));
+  $('#stop-refresh').addEventListener('click',()=>{stopRefresh=true;$('#refresh-progress').textContent='Durduruluyor… Açık olan ilanın işlemi tamamlanacak.';render();});
   async function locateMissing() {
     if (locating) return;
     locating = true;
@@ -258,8 +314,8 @@
         $('#message').textContent = 'Konumlar bulunuyor… ' + (i + 1) + ' / ' + missing.length;
         const results = await request({type: 'searchLocation', query: item.location});
         const result = results.find(candidate => normalize(candidate.label).includes(normalize(item.city)));
-        if (result) {
-          try { await patch(item.id, {coords: result}); found++; }
+        if (result && items.some(current=>current.id===item.id && current.location===item.location && !current.coords)) {
+          try { await patch(item.id, {coords: result, expectedLocation:item.location}); found++; }
           catch (error) { if (items.some(current => current.id === item.id)) throw error; }
         }
       }
@@ -273,7 +329,7 @@
   $('#cancel-edit').addEventListener('click', endEditing);
   for (const selector of ['#search', '#source', '#view']) $(selector).addEventListener(selector === '#search' ? 'input' : 'change', render);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && Object.keys(changes).some(key => key.startsWith('favorite:'))) load().catch(reportError);
+    if (area === 'local' && Object.keys(changes).some(key => key.startsWith('favorite:'))) load().then(()=>{if(!bulkRefreshing)return locateMissing();}).catch(reportError);
   });
   load().then(() => { fit(); return locateMissing(); }).catch(reportError);
 })();

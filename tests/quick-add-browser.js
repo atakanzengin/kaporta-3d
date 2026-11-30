@@ -8,8 +8,8 @@
   await check('Araç arama ve favori kartında tek buton; emlak ve kapalı ilan atlanır',async()=>{assert(hosts().length===2,'Beklenen iki araç butonu');});
   await check('Arama satırının fiyat, yıl, km ve konumu tıklanınca kaydedilir',async()=>{
     await clickAndWait(hosts()[0]);const item=quickTest.store['favorite:sahibinden:1353758339'];
-    assert(item.title==='Örnek Rapid'&&item.year==='2015'&&item.km==='145.000'&&item.location==='Ankara, Çankaya'&&item.price==='800.000 TL','Kart bilgileri eşleşmedi');
-    assert(!quickTest.requests.some(r=>r.type==='fetchQuickListing'),'Tam kart için sayfa isteği yapılmamalı');
+    const initial=quickTest.requests.find(r=>r.type==='saveQuickFavorite').listing;assert(initial.title==='Örnek Rapid'&&initial.year==='2015'&&initial.km==='145.000'&&initial.location==='Ankara, Çankaya'&&initial.price==='800.000 TL','Kart bilgileri eşleşmedi');
+    assert(quickTest.requests.some(r=>r.type==='refreshFavorite'),'İlan otomatik güncellenmedi');
     assert(hosts()[0].shadowRoot.querySelector('button').textContent.includes('kayıtlı'),'Kayıtlı durumu görünmüyor');
   });
   await check('Favori kısa bağlantı kaydı detaydan konum, yıl ve km ile tamamlanır',async()=>{
@@ -24,7 +24,7 @@
   await check('İlan erişimi başarısızsa hızlı kayıt korunur ve açıklama görünür',async()=>{
     quickTest.failDetails=true;await clickAndWait(hosts()[1]);
     assert(quickTest.store['favorite:sahibinden:1353880984'],'Kayıt kayboldu');
-    assert(hosts()[1].shadowRoot.querySelector('.status').textContent.includes('Kaydedildi.'),'Eksik bilgi açıklaması yok');
+    assert(hosts()[1].shadowRoot.querySelector('.status').textContent.includes('Kaydedildi, güncellenemedi:'),'Eksik bilgi açıklaması yok');
   });
   await check('Sanal listede değişen ilan bağlantısı doğru kayda bağlanır',async()=>{
     const row=document.querySelector('tr.searchResultsItem');row.querySelector('.classifiedTitle').href='https://www.sahibinden.com/ilan/vasita-otomobil-skoda-test-1353758341/detay';

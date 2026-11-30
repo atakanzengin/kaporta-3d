@@ -36,7 +36,7 @@ Sadece ilanın açık parça şeması/listesi kullanılır. Açıklama metninden
 
 ## Gizlilik ve teknik yapı
 
-İlan verileri açık sayfadan okunur. Favoriler için yerel depolama izni, konum sorgusu için Photon sunucusuna erişim kullanılır. Harita OpenFreeMap verilerini yükler. Manifest V3 içerik betikleri HTTPS Sahibinden ve arabam.com `/ilan/` sayfalarında çalışır. 3D çizim, gerçek XYZ geometrisi ve derinlik tamponu kullanılarak WebGL üzerinde yapılır. WebGL kullanılamıyorsa Canvas 2D yedeği devreye girer.
+İlan verileri açık sayfadan okunur. Favoriler için yerel depolama izni, konum sorgusu için Photon sunucusuna erişim kullanılır. Harita OpenFreeMap verilerini yükler. 3D panel HTTPS Sahibinden ve arabam.com `/ilan/` sayfalarında; hızlı ekleme betiği Sahibinden arama ve favori sayfalarında çalışır. Otomatik güncelleme yalnızca kendi açtığı geçici ilan sekmesini kapatır. 3D çizim, gerçek XYZ geometrisi ve derinlik tamponu kullanılarak WebGL üzerinde yapılır. WebGL kullanılamıyorsa Canvas 2D yedeği devreye girer.
 
 ## 1.1 sürümündeki görsel iyileştirmeler
 
@@ -59,3 +59,5 @@ arabam.com /ilan/ sayfalarında Kasa tipi, Yıl ve Kilometre alanları ile Boya,
 Harita OpenFreeMap verilerini yükler. Adres sorgusu Photon / OpenStreetMap servisine gönderilir ve 30 gün önbelleğe alınır. İlan başlığı, fiyatı veya favori listesi bu servislere gönderilmez. Google Maps bağlantısına tıkladığınızda seçtiğiniz ziyaret koordinatları Google ile açılır. Ayrıntılar proje README dosyasındadır.
 
 Sahibinden arama ve Favori ilanlarım listelerindeki araçları **+ Kaporta’ya ekle** düğmesiyle doğrudan kaydedebilirsiniz. Eksik alanlar yalnızca tıklanan ilandan alınmaya çalışılır. İlan erişilemiyorsa kart kaydı korunur. Kayıtlı araçta tekrar tıklamak mevcut kaydı günceller.
+
+Harita ekranındaki **Tümünü güncelle**, **Eksikleri tamamla** ve **Durdur** kontrolleriyle kayıtları topluca yenileyebilirsiniz. İlanlar sırayla arka planda açılıp okunur ve kapatılır. Harita ekranı açık kalmalıdır. Elle düzeltilmiş konum ve ziyaret seçimleri korunur. Site doğrulaması gerektiren ilanlar hata olarak gösterilir.
