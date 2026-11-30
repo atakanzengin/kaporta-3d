@@ -25,6 +25,14 @@
   check('arabam summary and description never imply specific original parts',()=>{
     const d=parse('<div class="property-item"><div class="property-key">Boya-değişen</div><div class="property-value">Hatasız boyasız</div></div><div class="description">Motor Kaputu Boyalı</div><div class="car-damage-info"><div class="car-damage-info-item"><p>Orjinal</p><ul><li>-</li></ul></div></div>');equal(d.known,0);
   });
+  check('Favorite metadata from Sahibinden location and price',()=>{
+    const doc=new DOMParser().parseFromString('<h1>Rapid</h1><div class="classifiedInfo"><h3>605.000 TL</h3></div><p class="classifiedLocation"><a>Samsun</a><a>Tekkeköy</a><a>Kurtuluş Mh.</a></p><dl class="classifiedInfoList"><dt>Yıl</dt><dd>2014</dd><dt>KM</dt><dd>620.000</dd></dl>','text/html');
+    const favorite=KaportaFavorites.listing(doc,P.read(doc),'https://www.sahibinden.com/ilan/vasita-otomobil-skoda-test-1353758339/detay');equal(favorite.location,'Samsun, Tekkeköy, Kurtuluş Mh.');equal(favorite.city,'Samsun');equal(favorite.price,'605.000 TL');equal(favorite.year,'2014');
+  });
+  check('Favorite metadata from arabam location and structured offer',()=>{
+    const doc=new DOMParser().parseFromString('<div class="product-name-container">Octavia</div><span class="product-location"><span>Barbaros Mh. Başiskele, Kocaeli</span></span><script type="application/ld+json">{"@type":"Car","offers":{"price":1175000,"priceCurrency":"TRY"}}<'+ '/script>','text/html');
+    const favorite=KaportaFavorites.listing(doc,P.read(doc),'https://www.arabam.com/ilan/galeriden-skoda-test/octavia/44266491');equal(favorite.city,'Kocaeli');equal(favorite.title,'Octavia');equal(favorite.price,'1.175.000 TL');
+  });
   check('Property pages contain no vehicle data',()=>{equal(parse('<ul class="classifiedInfoList"><li><strong>Oda Sayısı</strong><span>3+1</span></li></ul>').body,null);});
   check('Panel counts and actual canvas draw',()=>{const r=document.getElementById('kaporta-3d-host').shadowRoot;equal(r.querySelector('.count-painted').textContent,'1');equal(r.querySelector('.count-local').textContent,'1');equal(r.querySelector('.count-replaced').textContent,'1');equal(r.querySelectorAll('.part').length,13);if(!r.querySelector('canvas').width)throw Error('Canvas not rendered');});
   const r=document.getElementById('kaporta-3d-host').shadowRoot;

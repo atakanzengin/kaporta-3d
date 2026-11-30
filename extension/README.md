@@ -36,7 +36,7 @@ Sadece ilanın açık parça şeması/listesi kullanılır. Açıklama metninden
 
 ## Gizlilik ve teknik yapı
 
-Veriler yalnızca açık sayfada işlenir. Sunucu, API, hesap, telemetri, ağ isteği, çerez erişimi veya harici kütüphane yoktur. Ek tarayıcı izni istenmez. Manifest V3 içerik betikleri yalnızca HTTPS Sahibinden `/ilan/` sayfalarında çalışır. 3D çizim, gerçek XYZ geometrisi ve derinlik tamponu kullanılarak WebGL üzerinde yapılır. WebGL kullanılamıyorsa Canvas 2D yedeği devreye girer.
+İlan verileri açık sayfadan okunur. Favoriler için yerel depolama izni, konum sorgusu için Photon sunucusuna erişim kullanılır. Harita OpenFreeMap verilerini yükler. Manifest V3 içerik betikleri HTTPS Sahibinden ve arabam.com `/ilan/` sayfalarında çalışır. 3D çizim, gerçek XYZ geometrisi ve derinlik tamponu kullanılarak WebGL üzerinde yapılır. WebGL kullanılamıyorsa Canvas 2D yedeği devreye girer.
 
 ## 1.1 sürümündeki görsel iyileştirmeler
 
@@ -51,3 +51,9 @@ Bağımsız bir eklentidir; Sahibinden ile bağlantılı değildir.
 ## arabam.com desteği
 
 arabam.com /ilan/ sayfalarında Kasa tipi, Yıl ve Kilometre alanları ile Boya, Değişen ve Tramer bölümündeki açık parça listeleri okunur. Orjinal, Lokal boyalı, Boyalı, Değişmiş ve Belirtilmemiş grupları desteklenir. Açıklama metni ve toplam boya sayısından parça durumu çıkarılmaz.
+
+## Favorilerim ve Harita
+
+İlanı Listeme ekle düğmesiyle kaydedin. Favorilerim ve Harita düğmesi veya eklentinin araç çubuğu simgesi ortak haritayı açar. İlanlar, konumlar ve ziyaret sırası bu tarayıcıda saklanır. Yaklaşık konumları Konumu düzenle ile düzeltebilirsiniz. Ziyaret listesine eklediğiniz araçların sırasını oklarla değiştirip Google Maps yol tarifi bağlantısını açabilirsiniz.
+
+Harita OpenFreeMap verilerini yükler. Adres sorgusu Photon / OpenStreetMap servisine gönderilir ve 30 gün önbelleğe alınır. İlan başlığı, fiyatı veya favori listesi bu servislere gönderilmez. Google Maps bağlantısına tıkladığınızda seçtiğiniz ziyaret koordinatları Google ile açılır. Ayrıntılar proje README dosyasındadır.

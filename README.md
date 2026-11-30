@@ -18,13 +18,15 @@ Sahibinden ve arabam.com araç ilanlarında kasa tipine uygun 3D boya/değişen 
 - Boyalı, lokal boyalı ve değişen parçaları grup olarak vurgulama.
 - Yakınlaştırma, uzaklaştırma ve başlangıç görünümüne dönüş.
 - Açılıp kapanan parça listesi, Sadece 3D modu ve taşınabilir panel.
+- Sahibinden ve arabam.com ilanlarını ortak favorilere kaydetme ve haritada görme.
+- Yaklaşık konum araması, elle pin düzeltme ve sıralanabilir ziyaret listesi.
 - Yıllık kilometre hesabı ve 15.000 km/yıl referansıyla kullanım puanı.
 
 Yıllık kilometre = toplam kilometre / (mevcut yıl − model yılı). En az bir yıl kabul edilir. Kullanım puanı = min(100, 15.000 / yıllık kilometre × 100). İlan sahibinin beyanına dayanır ve araç modelinin temsili görünümünü kullanır.
 
 ## Gizlilik
 
-Eklenti yalnızca desteklenen sitelerin /ilan/ sayfalarında çalışır. Sayfadaki açık alanları yerel olarak okur. Veri göndermez, hesap veya API anahtarı istemez. Eksik veya çelişkili parça bilgileri belirtilmemiş gösterilir. İlan açıklamasından parça durumu tahmin edilmez.
+Eklenti yalnızca desteklenen sitelerin /ilan/ sayfalarında çalışır. Sayfadaki açık alanları yerel olarak okur. Favoriler bu tarayıcının chrome.storage.local alanında saklanır. Harita için OpenFreeMap, adres araması için Photon / OpenStreetMap kullanılır. Adres araması sırasında yalnızca konum sorgusu Photon servisine gönderilir. Harita sağlayıcısı görüntülenen bölgeye ait harita verilerini sağlar. Yol tarifi bağlantısına basıldığında seçili koordinatlar Google Maps ile açılır. Hesap veya API anahtarı istemez. Eksik veya çelişkili parça bilgileri belirtilmemiş gösterilir. İlan açıklamasından parça durumu tahmin edilmez.
 
 ## Geliştirme
 
@@ -33,3 +35,13 @@ Node.js ile npm test, Python 3 ile npm run package çalıştırın. Üretilen pa
 ## Lisans
 
 Kod MIT lisanslıdır. Quaternius Realistic Car Pack modelleri CC0 1.0 kapsamındadır. Kaynak ve lisans bilgileri extension/MODEL-LICENSE.txt dosyasındadır.
+
+## Favoriler ve harita
+
+İlan panelindeki Listeme ekle düğmesi başlık, fiyat, model, yıl, kilometre ve ilan konumunu kaydeder. Favorilerim ve Harita düğmesi veya tarayıcı araç çubuğundaki eklenti simgesi haritayı açar.
+
+İlk açılışta il/ilçe/mahalle sorgularından yaklaşık konum bulunur ve önbelleğe alınır. Eksik konumlar Konumu düzenle ile adres araması, haritaya tıklama veya pin sürükleme üzerinden tamamlanır. Arama sonuçları yaklaşık konum olarak kalır, elle işaretlenen pin ayrı etiketlenir. Ziyaret listesi sırayla düzenlenebilir. Mobil yol tarifi sınırları için uzun listeler dört duraklık bağlantılara bölünür.
+
+İki sitenin kendi favori listelerinden otomatik içeri aktarma yapılmaz. İlanlar Kaporta panelindeki düğmeyle eklenir. Eklentiyi kaldırmak tarayıcıdaki kayıtları silebilir.
+
+Harita motorları Leaflet 1.9.4, MapLibre GL JS 4.7.1 ve MapLibre GL Leaflet 0.0.22 paket içinde yerel olarak bulunur. Lisansları extension/vendor klasöründedir.

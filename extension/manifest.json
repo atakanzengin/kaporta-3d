@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kaporta 3D • İlan Asistanı",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Sahibinden ve arabam.com araç ilanlarında 3D boya/değişen şeması ve yıllık kilometre hesabı.",
   "content_scripts": [
     {
@@ -13,10 +13,27 @@
         "parser.js",
         "models.js",
         "renderer.js",
+        "favorites-core.js",
         "content.js"
       ],
       "run_at": "document_idle",
       "all_frames": false
     }
-  ]
+  ],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://photon.komoot.io/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Favorilerim ve Harita · Kaporta 3D"
+  },
+  "options_ui": {
+    "page": "favorites.html",
+    "open_in_tab": true
+  }
 }
