@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kaporta 3D • İlan Asistanı",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "description": "Araç ilanlarında 3D kaporta, yıllık kullanım, favori haritası, durum ve kişisel not takibi.",
   "content_scripts": [
     {

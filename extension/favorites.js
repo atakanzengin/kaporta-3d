@@ -26,7 +26,8 @@
     ['viewed', 'Görüldü'],
     ['rejected', 'Elendi']
   ];
-  const trackingLabel = item => trackingStatuses.find(([value]) => value === (item.trackingStatus || 'new'))?.[1] || 'Yeni';
+  const trackingValue = item => trackingStatuses.some(([value]) => value === item.trackingStatus) ? item.trackingStatus : 'new';
+  const trackingLabel = item => trackingStatuses.find(([value]) => value === trackingValue(item))?.[1] || 'Yeni';
   function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text != null) element.textContent = text;
@@ -53,8 +54,11 @@
     return response.value;
   }
   async function patch(id, value) {
-    await request({type: 'patchFavorite', id, patch: value});
+    const saved = await request({type: 'patchFavorite', id, patch: value});
+    if ('trackingStatus' in value && saved?.trackingStatus !== value.trackingStatus) throw Error('Durum kaydedilemedi. Eklentiyi Uzantılar ekranından yeniden yükleyip tekrar deneyin.');
+    if ('note' in value && saved?.note !== F.clean(value.note, 2000)) throw Error('Not kaydedilemedi. Eklentiyi Uzantılar ekranından yeniden yükleyip tekrar deneyin.');
     await load();
+    return saved;
   }
   function plannedItems() {
     return items.filter(item => item.planned).sort((a, b) => (a.visitOrder || a.createdAt) - (b.visitOrder || b.createdAt) || a.id.localeCompare(b.id));
@@ -99,12 +103,20 @@
       option.value = value;
       select.append(option);
     }
-    select.value = trackingStatuses.some(([value]) => value === item.trackingStatus) ? item.trackingStatus : 'new';
+    select.value = trackingValue(item);
     select.dataset.status = select.value;
     select.addEventListener('change', async () => {
+      const previous = trackingValue(item);
       select.disabled = true;
-      try { await patch(item.id, {trackingStatus: select.value}); }
-      catch (error) { reportError(error); }
+      select.dataset.status = select.value;
+      try {
+        await patch(item.id, {trackingStatus: select.value});
+        $('#message').textContent = 'Araç durumu kaydedildi.';
+      } catch (error) {
+        select.value = previous;
+        select.dataset.status = previous;
+        reportError(error);
+      }
       finally { select.disabled = false; }
     });
     label.append(select);
@@ -202,7 +214,7 @@
       const planned = group.some(entry => entry.planned);
       const number = group.length > 1 ? group.length : planned ? plan.findIndex(entry => entry.id === item.id) + 1 : '•';
       const iconElement = node('span', String(number));
-      const icon = L.divIcon({className: 'pin' + (planned ? ' planned' : ''), html: iconElement, iconSize: [28, 28], iconAnchor: [14, 14]});
+      const icon = L.divIcon({className: 'pin status-' + trackingValue(item) + (planned ? ' planned' : ''), html: iconElement, iconSize: [28, 28], iconAnchor: [14, 14]});
       const marker = L.marker(coordinates, {icon, title: group.length > 1 ? group.length + ' ilan aynı konumda' : item.title}).addTo(pins);
       if (group.some(entry => entry.coords.kind !== 'manual')) L.circleMarker(coordinates, {radius: 22, color: '#809d85', dashArray: '3 5', weight: 1, fill: false, interactive: false}).addTo(pins);
       const popup = node('div');
@@ -212,7 +224,7 @@
         title.className = 'popup-title';
         detail.append(title, node('div', [entry.price, entry.year, entry.km].filter(Boolean).join(' · '), 'popup-info'));
         detail.append(mileageSummary(entry));
-        detail.append(node('div', 'Durum · ' + trackingLabel(entry), 'popup-tracking'));
+        detail.append(node('div', 'Durum · ' + trackingLabel(entry), 'popup-tracking status-' + trackingValue(entry)));
         if (entry.note) detail.append(node('div', entry.note, 'popup-note'));
         detail.append(node('div', entry.coords.kind === 'manual' ? 'Elle işaretlendi' : 'Yaklaşık konum', 'popup-info'), button('Listede göster', () => focus(entry)));
         popup.append(detail);
