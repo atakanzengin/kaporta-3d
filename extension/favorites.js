@@ -9,6 +9,7 @@
     attribution: '<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
   const pins = L.layerGroup().addTo(map);
+  const markers = new Map();
   let items = [];
   let selected = null;
   let editing = null;
@@ -77,6 +78,14 @@
     const card = document.querySelector('[data-id="' + item.id + '"]');
     card?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   }
+  function highlightPin(id, on) {
+    markers.get(id)?.getElement()?.classList.toggle('is-hover', on);
+  }
+  function selectCard(id) {
+    selected = id;
+    for (const element of document.querySelectorAll('#list .card')) element.classList.toggle('selected', element.dataset.id === id);
+    document.querySelector('#list .card[data-id="' + id + '"]')?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  }
   function mileageSummary(item) {
     const value = KaportaParser.mileageSummary({yil:item.year,km:item.km});
     if (!value) return node('p','Yıllık kullanım puanı için yıl ve km bilgisi gerekli.','mileage-unavailable');
@@ -91,11 +100,9 @@
     summary.append(average,score);
     return summary;
   }
-  function trackingEditor(item) {
-    const wrap = node('div', null, 'tracking');
-    const row = node('div', null, 'tracking-row');
+  function statusSelect(item) {
     const label = node('label', null, 'tracking-status');
-    label.append(node('span', 'Durum'));
+    label.dataset.status = trackingValue(item);
     const select = document.createElement('select');
     select.setAttribute('aria-label', (item.title || 'Araç') + ' durumu');
     for (const [value, text] of trackingStatuses) {
@@ -104,24 +111,28 @@
       select.append(option);
     }
     select.value = trackingValue(item);
-    select.dataset.status = select.value;
     select.addEventListener('change', async () => {
       const previous = trackingValue(item);
       select.disabled = true;
-      select.dataset.status = select.value;
+      label.dataset.status = select.value;
       try {
         await patch(item.id, {trackingStatus: select.value});
         $('#message').textContent = 'Araç durumu kaydedildi.';
       } catch (error) {
         select.value = previous;
-        select.dataset.status = previous;
+        label.dataset.status = previous;
         reportError(error);
       }
       finally { select.disabled = false; }
     });
     label.append(select);
+    return label;
+  }
+  function noteEditor(item) {
     const details = node('details', null, 'note-editor');
-    const summary = node('summary', item.note ? 'Notu düzenle' : '+ Not ekle');
+    const summary = node('summary', item.note ? 'Not' : '+ Not');
+    summary.setAttribute('aria-label', item.note ? 'Notu düzenle' : 'Not ekle');
+    summary.title = item.note ? 'Notu düzenle' : 'Not ekle';
     const textarea = document.createElement('textarea');
     textarea.value = item.note || '';
     textarea.maxLength = 2000;
@@ -135,24 +146,45 @@
         $('#message').textContent = textarea.value.trim() ? 'Araç notu kaydedildi.' : 'Araç notu kaldırıldı.';
       } catch (error) { save.disabled = false; throw error; }
     });
-    details.append(summary, textarea, save);
-    row.append(label, details);
-    wrap.append(row);
-    if (item.note) wrap.append(node('p', item.note, 'note-preview'));
-    return wrap;
+    details.addEventListener('toggle', () => { if (details.open) textarea.focus(); });
+    const pop = node('div', null, 'note-pop');
+    pop.append(textarea, save);
+    details.append(summary, pop);
+    return details;
+  }
+  function usageBadge(item) {
+    const value = KaportaParser.mileageSummary({yil:item.year,km:item.km});
+    if (!value) return null;
+    const badge = node('span', null, 'usage-badge '+(value.score>=80?'good':value.score>=60?'medium':'high'));
+    badge.title = Math.round(value.annualKm).toLocaleString('tr-TR')+' km/yıl ortalama ('+value.km.toLocaleString('tr-TR')+' km / '+value.years+' yıl). Kullanım puanı = min(100, 15.000 / yıllık km × 100).';
+    badge.append(node('span', 'Puan'), node('strong', String(value.score)));
+    return badge;
   }
   function card(item) {
     const element = node('article', null, 'card' + (selected === item.id ? ' selected' : ''));
     element.dataset.id = item.id;
-    element.append(node('span', item.site === 'sahibinden' ? 'Sahibinden' : 'arabam.com', 'site '+item.site));
+    element.addEventListener('mouseenter', () => highlightPin(item.id, true));
+    element.addEventListener('mouseleave', () => highlightPin(item.id, false));
+    const top = node('div', null, 'card-top');
+    top.append(node('span', item.site === 'sahibinden' ? 'Sahibinden' : 'arabam.com', 'site '+item.site), statusSelect(item));
     const heading = node('h2');
     heading.append(link(item.title || item.model || 'Araç ilanı', item.url));
-    element.append(heading, node('p', item.price || 'Fiyat okunamadı', 'price'));
-    element.append(node('p', [item.year && item.year + ' model', item.km && item.km.replace(/\s*km$/i, '') + ' km', item.body].filter(Boolean).join(' · '), 'specs'));
-    element.append(mileageSummary(item));
-    element.append(trackingEditor(item));
-    element.append(node('p', item.location || 'Konum belirtilmemiş', 'location'));
-    element.append(node('p', !item.coords ? (item.location ? 'Adres okundu · Haritada henüz bulunamadı' : 'İlan adresi henüz okunamadı') : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'+(!item.coords?' unresolved':'' )));
+    element.append(top, heading);
+    const priceRow = node('div', null, 'price-row');
+    priceRow.append(node('p', item.price || 'Fiyat okunamadı', 'price'));
+    const badge = usageBadge(item);
+    if (badge) priceRow.append(badge);
+    element.append(priceRow);
+    const usage = KaportaParser.mileageSummary({yil:item.year,km:item.km});
+    const specs = [item.year && item.year + ' model', item.km && item.km.replace(/\s*km$/i, '') + ' km', usage && Math.round(usage.annualKm).toLocaleString('tr-TR') + ' km/yıl', item.body].filter(Boolean).join(' · ');
+    element.append(node('p', specs || 'Yıl ve km bilgisi okunamadı', 'specs'));
+    const location = node('p', null, 'location' + (!item.coords ? ' unresolved' : ''));
+    location.append(node('span', item.location || 'Konum belirtilmemiş'));
+    location.append(node('span', !item.coords ? (item.location ? 'haritada bulunamadı' : 'adres okunamadı') : item.coords.kind === 'manual' ? 'elle işaretli' : 'yaklaşık', 'location-label'));
+    element.append(location);
+    if (item.note) element.append(node('p', item.note, 'note-preview'));
+    if (item.refreshStatus === 'failed') element.append(node('p',item.refreshError || 'Güncellenemedi; tekrar deneyebilirsin.','refresh-note failed'));
+    else if (item.refreshStatus === 'partial') element.append(node('p','İlanda bazı bilgiler bulunamadı.','refresh-note'));
     const plan = node('label', null, 'plan');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
@@ -164,13 +196,14 @@
       finally { checkbox.disabled = false; }
     });
     checkbox.setAttribute('aria-label','Ziyaret listeme ekle');
-    plan.append(checkbox, document.createTextNode('Ziyaret listesi'));
+    plan.append(checkbox, document.createTextNode('Ziyaret'));
+    plan.title = 'Ziyaret listesine ekle';
     const actions = node('div', null, 'card-actions');
     const primary = node('div',null,'card-primary');
     const show = button('Haritada', () => focus(item));
     show.disabled = !item.coords;
     show.setAttribute('aria-label','Haritada göster');
-    primary.append(show,link('İlan ↗',item.url));
+    primary.append(noteEditor(item),show,link('İlan ↗',item.url));
     actions.append(button('Konumu düzenle', () => startEditing(item)));
     actions.append(button('Kaldır', async () => {
       await request({type: 'removeFavorite', id: item.id});
@@ -187,9 +220,7 @@
     });
     refresh.disabled = bulkRefreshing || activeRefresh.has(item.id);
     actions.prepend(refresh);
-    if (item.refreshStatus === 'failed') element.append(node('p',item.refreshError || 'Güncellenemedi; tekrar deneyebilirsin.','refresh-note failed'));
-    else if (item.refreshStatus === 'partial') element.append(node('p','İlanda bazı bilgiler bulunamadı.','refresh-note'));
-    else if (item.detailsUpdatedAt) element.append(node('p','Bilgiler güncellendi · '+new Date(item.detailsUpdatedAt).toLocaleString('tr-TR'),'refresh-note'));
+    if (item.detailsUpdatedAt) actions.append(node('p','Son güncelleme · '+new Date(item.detailsUpdatedAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}),'updated-at'));
     const menu=node('details',null,'card-menu'),trigger=node('summary','•••');
     trigger.setAttribute('aria-label',(item.title || 'Araç')+' işlemleri');
     menu.append(trigger,actions);
@@ -200,6 +231,7 @@
   }
   function renderMap(visible) {
     pins.clearLayers();
+    markers.clear();
     const grouped = new Map();
     for (const item of visible) {
       if (!F.point(item.coords)) continue;
@@ -212,10 +244,12 @@
       const item = group[0];
       const coordinates = [item.coords.lat, item.coords.lng];
       const planned = group.some(entry => entry.planned);
-      const number = group.length > 1 ? group.length : planned ? plan.findIndex(entry => entry.id === item.id) + 1 : '•';
-      const iconElement = node('span', String(number));
-      const icon = L.divIcon({className: 'pin status-' + trackingValue(item) + (planned ? ' planned' : ''), html: iconElement, iconSize: [28, 28], iconAnchor: [14, 14]});
+      const number = group.length > 1 ? group.length + '' : planned ? String(plan.findIndex(entry => entry.id === item.id) + 1) : '';
+      const iconElement = node('span', number);
+      const icon = L.divIcon({className: 'pin status-' + trackingValue(item) + (planned ? ' planned' : '') + (group.length > 1 ? ' group' : '') + (number ? '' : ' small'), html: iconElement, iconSize: [28, 28], iconAnchor: [14, 14]});
       const marker = L.marker(coordinates, {icon, title: group.length > 1 ? group.length + ' ilan aynı konumda' : item.title}).addTo(pins);
+      for (const entry of group) markers.set(entry.id, marker);
+      marker.on('click', () => selectCard(item.id));
       if (group.some(entry => entry.coords.kind !== 'manual')) L.circleMarker(coordinates, {radius: 22, color: '#809d85', dashArray: '3 5', weight: 1, fill: false, interactive: false}).addTo(pins);
       const popup = node('div');
       for (const entry of group) {
@@ -388,11 +422,11 @@
     } finally {bulkRefreshing=false;stopRefresh=false;render();}
   }
   document.addEventListener('click',event=>{
-    for(const menu of document.querySelectorAll('.card-menu[open]')) if(!menu.contains(event.target))menu.open=false;
+    for(const menu of document.querySelectorAll('.card-menu[open],.note-editor[open]')) if(!menu.contains(event.target))menu.open=false;
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape')return;
-    const menu=document.querySelector('.card-menu[open]');
+    const menu=document.querySelector('.card-menu[open],.note-editor[open]');
     if(menu){menu.open=false;menu.querySelector('summary').focus();}
   });
   $('#refresh-all').addEventListener('click',()=>refreshMany(false).catch(reportError));
