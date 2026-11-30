@@ -48,11 +48,12 @@ test('kamera üstteyken tavan yakın, zemin uzak görünür',()=>{
   const roof=project.call(view,[0,1.7,0],354,238),ground=project.call(view,[0,0,0],354,238);
   assert.ok(roof.y<ground.y);assert.ok(roof.z<ground.z);
 });
-test('eklenti yalnızca ilan sayfalarını, yerel depolamayı ve konum servisini kullanır',()=>{
+test('eklenti ilan, arama ve favori sayfalarında dar kapsamlı izinler kullanır',()=>{
   const manifest=require('../extension/manifest.json');
   assert.equal(manifest.manifest_version,3);
   assert.deepEqual(manifest.content_scripts[0].matches,['https://*.sahibinden.com/ilan/*','https://*.arabam.com/ilan/*']);
-  assert.deepEqual(manifest.permissions,['storage']);assert.deepEqual(manifest.host_permissions,['https://photon.komoot.io/*']);
+  assert.deepEqual(manifest.permissions,['storage']);assert.deepEqual(manifest.host_permissions,['https://photon.komoot.io/*','https://www.sahibinden.com/*']);
+  assert.deepEqual(manifest.content_scripts[1].matches,['https://www.sahibinden.com/*','https://banaozel.sahibinden.com/favori-ilanlar*']);
   for(const f of manifest.content_scripts[0].js)assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'../extension',f)));
 });
 test('durum vurgusu yalnızca eşleşen parçaları öne çıkarır ve kapatılabilir',()=>{

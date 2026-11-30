@@ -57,3 +57,5 @@ arabam.com /ilan/ sayfalarında Kasa tipi, Yıl ve Kilometre alanları ile Boya,
 İlanı Listeme ekle düğmesiyle kaydedin. Favorilerim ve Harita düğmesi veya eklentinin araç çubuğu simgesi ortak haritayı açar. İlanlar, konumlar ve ziyaret sırası bu tarayıcıda saklanır. Yaklaşık konumları Konumu düzenle ile düzeltebilirsiniz. Ziyaret listesine eklediğiniz araçların sırasını oklarla değiştirip Google Maps yol tarifi bağlantısını açabilirsiniz.
 
 Harita OpenFreeMap verilerini yükler. Adres sorgusu Photon / OpenStreetMap servisine gönderilir ve 30 gün önbelleğe alınır. İlan başlığı, fiyatı veya favori listesi bu servislere gönderilmez. Google Maps bağlantısına tıkladığınızda seçtiğiniz ziyaret koordinatları Google ile açılır. Ayrıntılar proje README dosyasındadır.
+
+Sahibinden arama ve Favori ilanlarım listelerindeki araçları **+ Kaporta’ya ekle** düğmesiyle doğrudan kaydedebilirsiniz. Eksik alanlar yalnızca tıklanan ilandan alınmaya çalışılır. İlan erişilemiyorsa kart kaydı korunur. Kayıtlı araçta tekrar tıklamak mevcut kaydı günceller.

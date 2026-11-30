@@ -28,10 +28,13 @@ function enqueueSearch(query) {
   return result;
 }
 async function write(message) {
-  if (message.type === 'saveFavorite') {
+  if (message.type === 'saveFavorite' || message.type === 'saveQuickFavorite') {
     const listing = F.sanitize(message.listing);
     const key = keyFor(listing.id);
     const previous = (await chrome.storage.local.get(key))[key];
+    if (message.type === 'saveQuickFavorite' && previous) {
+      for (const field of ['title','price','year','km','model','body','location','city']) if (!listing[field]) listing[field] = previous[field] || '';
+    }
     const location = previous?.coords?.kind === 'manual' ? previous.location : listing.location || previous?.location || '';
     const coords = previous?.coords?.kind === 'manual' || previous?.location === location ? previous?.coords : null;
     const record = {...previous, ...listing, location, coords, createdAt: previous?.createdAt || Date.now(), updatedAt: Date.now()};
@@ -71,6 +74,21 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   let task;
   if (message.type === 'openFavorites') task = chrome.runtime.openOptionsPage();
   else if (message.type === 'searchLocation' && page) task = enqueueSearch(message.query);
+  else if (message.type === 'fetchQuickListing' && F.listPage(sender.url)) {
+    const target = F.identity(message.url);
+    if (target?.site !== 'sahibinden') return;
+    task = fetch(target.url, {credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(10000)}).then(async response => {
+      if (!response.ok || F.identity(response.url)?.id !== target.id) throw Error('İlan bilgileri alınamadı.');
+      if (Number(response.headers.get('content-length')) > 3000000) throw Error('İlan sayfası çok büyük.');
+      const html = await response.text();
+      if (html.length > 3000000) throw Error('İlan sayfası çok büyük.');
+      return {html, url:response.url};
+    });
+  }
+  else if (message.type === 'saveQuickFavorite' && F.listPage(sender.url) && F.identity(message.listing?.url)?.site === 'sahibinden') {
+    task = writes.then(() => write(message));
+    writes = task.catch(() => {});
+  }
   else if (['saveFavorite', 'patchFavorite', 'removeFavorite'].includes(message.type)) {
     if (!page && (message.type !== 'saveFavorite' || source?.id !== F.identity(message.listing?.url)?.id)) return;
     task = writes.then(() => write(message));

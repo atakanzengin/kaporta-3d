@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kaporta 3D • İlan Asistanı",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Sahibinden ve arabam.com araç ilanlarında 3D boya/değişen şeması ve yıllık kilometre hesabı.",
   "content_scripts": [
     {
@@ -18,13 +18,27 @@
       ],
       "run_at": "document_idle",
       "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.sahibinden.com/*",
+        "https://banaozel.sahibinden.com/favori-ilanlar*"
+      ],
+      "js": [
+        "parser.js",
+        "favorites-core.js",
+        "quick-add.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
     }
   ],
   "permissions": [
     "storage"
   ],
   "host_permissions": [
-    "https://photon.komoot.io/*"
+    "https://photon.komoot.io/*",
+    "https://www.sahibinden.com/*"
   ],
   "background": {
     "service_worker": "background.js"

@@ -65,3 +65,26 @@ test('ilan konumu değişince eski yaklaşık nokta temizlenir',async()=>{
   await w.send({type:'saveFavorite',listing:{url:sahib,location:'İstanbul'}});
   assert.equal(w.state['favorite:'+id].coords,null);
 });
+
+test('kısa favori URL aynı ilanla tekilleşir; liste erişimi hesap sayfalarına açılmaz',()=>{
+  assert.equal(F.identity('https://www.sahibinden.com/1353758339').id,F.identity(sahib).id);
+  assert.equal(F.listPage('https://www.sahibinden.com/skoda-rapid/otomatik'),true);
+  assert.equal(F.listPage('https://banaozel.sahibinden.com/favori-ilanlar/liste?folderId=123'),true);
+  for(const url of [sahib,'https://banaozel.sahibinden.com/mesajlar','https://www.sahibinden.com.evil.test/otomobil','http://www.sahibinden.com/otomobil']) assert.equal(F.listPage(url),false);
+});
+test('hızlı kayıt boş kart alanlarıyla zengin ilan bilgisini ve elle konumu silmez',async()=>{
+  const w=worker(),id=F.identity(sahib).id;
+  await w.send({type:'saveFavorite',listing:{url:sahib,title:'Rapid',year:'2015',km:'145.000',location:'Samsun',city:'Samsun'}});
+  await w.send({type:'patchFavorite',id,patch:{coords:{lat:41,lng:36,kind:'manual'},planned:true}});
+  const reply=await w.send({type:'saveQuickFavorite',listing:{url:'https://www.sahibinden.com/1353758339',title:'Rapid',price:'800.000 TL'}},'https://banaozel.sahibinden.com/favori-ilanlar/liste');
+  assert.equal(reply.ok,true);
+  const value=w.state['favorite:'+id];
+  assert.equal(value.year,'2015');assert.equal(value.km,'145.000');assert.equal(value.location,'Samsun');assert.equal(value.price,'800.000 TL');assert.equal(value.coords.kind,'manual');assert.equal(value.planned,true);assert.equal(Object.keys(w.state).length,1);
+});
+test('hızlı kayıt başka siteye veya hesap ekranından yazamaz',async()=>{
+ const w=worker();
+ assert.equal((await w.send({type:'saveQuickFavorite',listing:{url:arabam}},'https://www.sahibinden.com/otomobil')).ignored,true);
+ assert.equal((await w.send({type:'saveQuickFavorite',listing:{url:sahib}},'https://banaozel.sahibinden.com/mesajlar')).ignored,true);
+ assert.equal((await w.send({type:'fetchQuickListing',url:'https://example.com/private'} ,'https://www.sahibinden.com/otomobil')).ignored,true);
+ assert.equal(Object.keys(w.state).length,0);
+});

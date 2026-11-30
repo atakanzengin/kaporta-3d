@@ -4,13 +4,33 @@
   function identity(value) {
     try {
       const url = new URL(value);
-      if (url.protocol !== 'https:' || !url.pathname.startsWith('/ilan/')) return null;
+      if (url.protocol !== 'https:') return null;
       const site = /(^|\.)sahibinden\.com$/.test(url.hostname) ? 'sahibinden' : /(^|\.)arabam\.com$/.test(url.hostname) ? 'arabam' : null;
       if (!site) return null;
-      const match = site === 'sahibinden' ? url.pathname.match(/-(\d{6,})(?:\/detay)?\/?$/) : url.pathname.match(/\/(\d{6,})\/?$/);
+      const match = site === 'sahibinden' ? (url.pathname.match(/^\/(\d{6,})\/?$/) || (url.pathname.startsWith('/ilan/') && url.pathname.match(/-(\d{6,})(?:\/detay)?\/?$/))) : (url.pathname.startsWith('/ilan/') && url.pathname.match(/\/(\d{6,})\/?$/));
       if (!match) return null;
       return {id: site + ':' + match[1], site, url: 'https://www.' + site + '.com' + url.pathname.replace(/\/$/, '')};
     } catch { return null; }
+  }
+  function listPage(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && ((url.hostname === 'www.sahibinden.com' && !identity(value) && !url.pathname.startsWith('/ilan/')) || (url.hostname === 'banaozel.sahibinden.com' && /^\/favori-ilanlar(?:\/|$)/.test(url.pathname)));
+    } catch { return false; }
+  }
+  function cardListing(row, url) {
+    const source = identity(url);
+    if (!source || source.site !== 'sahibinden') return null;
+    const text = selector => clean(row.querySelector(selector)?.textContent);
+    const title = text('.classifiedTitle, .favorite-classified-list-card__title');
+    // Favorite cards have no location/year/km; do not infer them from ad copy.
+    const locationNode = row.querySelector('.searchResultsLocationValue');
+    const location = locationNode ? [...locationNode.childNodes].map(n => clean(n.textContent)).filter(Boolean).join(', ') : '';
+    const attributes = [...row.querySelectorAll('.searchResultsAttributeValue')].map(e => clean(e.textContent));
+    const year = attributes.find(v => /^(19|20)\d{2}$/.test(v)) || '';
+    const yearIndex = attributes.indexOf(year);
+    const km = yearIndex >= 0 && /^[\d.,\s]+$/.test(attributes[yearIndex + 1] || '') ? attributes[yearIndex + 1] : '';
+    return {...source, title, price:text('.classified-price-container, .searchResultsPriceValue, .favorite-classified-list-card__price'), year, km, model:text('.searchResultsTagAttributeValue') || [...row.querySelectorAll('.favorite-classified-list-card__breadcrumb span')].slice(2).map(e => clean(e.textContent)).join(' '), body:'', location, city:location.split(',')[0].trim()};
   }
   function point(value) {
     if (!value || !Number.isFinite(value.lat) || !Number.isFinite(value.lng)) return null;
@@ -63,5 +83,5 @@
     }
     return urls;
   }
-  globalThis.KaportaFavorites = {clean, identity, point, listing, sanitize, candidates, routes};
+  globalThis.KaportaFavorites = {clean, identity, listPage, cardListing, point, listing, sanitize, candidates, routes};
 })();

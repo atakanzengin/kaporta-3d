@@ -26,7 +26,7 @@ Yıllık kilometre = toplam kilometre / (mevcut yıl − model yılı). En az bi
 
 ## Gizlilik
 
-Eklenti yalnızca desteklenen sitelerin /ilan/ sayfalarında çalışır. Sayfadaki açık alanları yerel olarak okur. Favoriler bu tarayıcının chrome.storage.local alanında saklanır. Harita için OpenFreeMap, adres araması için Photon / OpenStreetMap kullanılır. Adres araması sırasında yalnızca konum sorgusu Photon servisine gönderilir. Harita sağlayıcısı görüntülenen bölgeye ait harita verilerini sağlar. Yol tarifi bağlantısına basıldığında seçili koordinatlar Google Maps ile açılır. Hesap veya API anahtarı istemez. Eksik veya çelişkili parça bilgileri belirtilmemiş gösterilir. İlan açıklamasından parça durumu tahmin edilmez.
+3D panel desteklenen sitelerin /ilan/ sayfalarında çalışır. Sahibinden arama sonuçları ve banaozel.sahibinden.com/favori-ilanlar sayfalarındaki araç kartlarında hızlı ekleme butonu da bulunur. Sayfadaki açık alanları yerel olarak okur. Favoriler bu tarayıcının chrome.storage.local alanında saklanır. Harita için OpenFreeMap, adres araması için Photon / OpenStreetMap kullanılır. Hızlı eklemede yalnızca tıklanan ilan, eksik konum/yıl/km bilgileri için hesap bilgileri gönderilmeden alınmaya çalışılır; erişilemiyorsa kart bilgisi korunur. Adres araması sırasında yalnızca konum sorgusu Photon servisine gönderilir. Harita sağlayıcısı görüntülenen bölgeye ait harita verilerini sağlar. Yol tarifi bağlantısına basıldığında seçili koordinatlar Google Maps ile açılır. Hesap veya API anahtarı istemez. Eksik veya çelişkili parça bilgileri belirtilmemiş gösterilir. İlan açıklamasından parça durumu tahmin edilmez.
 
 ## Geliştirme
 
@@ -45,3 +45,9 @@ Kod MIT lisanslıdır. Quaternius Realistic Car Pack modelleri CC0 1.0 kapsamın
 İki sitenin kendi favori listelerinden otomatik içeri aktarma yapılmaz. İlanlar Kaporta panelindeki düğmeyle eklenir. Eklentiyi kaldırmak tarayıcıdaki kayıtları silebilir.
 
 Harita motorları Leaflet 1.9.4, MapLibre GL JS 4.7.1 ve MapLibre GL Leaflet 0.0.22 paket içinde yerel olarak bulunur. Lisansları extension/vendor klasöründedir.
+
+### Listeden hızlı ekleme
+
+Sahibinden arama sonuçlarında ve Favori ilanlarım listesindeki yayında olan araç kartlarında **+ Kaporta’ya ekle** düğmesine basın. Kayıtlı araçta **✓ Kaporta’da kayıtlı** görünür; tekrar basıldığında mevcut kayıt güncellenir. Favori kartında konum, yıl veya km yoksa yalnızca seçilen ilanın açık sayfası okunmaya çalışılır. Erişim engelinde kayıt korunur; ilanı açıp Kaporta panelinden güncelleyebilir veya haritada konum ekleyebilirsiniz. Sitedeki mevcut favori listeniz değişmez.
+
+`tests/quick-add.html` tarayıcıda hızlı ekleme, eksik alan tamamlama, hatadan sonra kayıt koruma ve dinamik satır güncellemelerini doğrular.
