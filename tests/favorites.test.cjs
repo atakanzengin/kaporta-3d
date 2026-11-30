@@ -57,6 +57,17 @@ test('aynı anda eklenen ilanlar kaybolmaz ve tekrar kaydetmek elle konumu korur
   const saved=w.state['favorite:'+id];
   assert.equal(saved.location,'Buluşma noktası');assert.equal(saved.coords.kind,'manual');assert.equal(saved.planned,true);assert.equal(saved.price,'600.000 TL');
 });
+test('kişisel durum ve not güvenli biçimde saklanır ve ilan güncellemesinde korunur',async()=>{
+  const w=worker(),id=F.identity(sahib).id;
+  await w.send({type:'saveFavorite',listing:{url:sahib,title:'Rapid'}});
+  assert.equal((await w.send({type:'patchFavorite',id,patch:{trackingStatus:'contacted',note:'Satıcıyla görüşüldü.\nEkspertiz raporu istenecek.'}})).ok,true);
+  await w.send({type:'refreshFavorite',url:sahib});
+  const saved=w.state['favorite:'+id];
+  assert.equal(saved.trackingStatus,'contacted');
+  assert.equal(saved.note,'Satıcıyla görüşüldü. Ekspertiz raporu istenecek.');
+  assert.equal((await w.send({type:'patchFavorite',id,patch:{trackingStatus:'invalid'}})).ok,false);
+  assert.equal(w.state['favorite:'+id].trackingStatus,'contacted');
+});
 test('silinen kaydın konum güncellemesi kaydı geri oluşturmaz; içerik başka ilanı değiştiremez',async()=>{
   const w=worker();const id=F.identity(sahib).id;
   assert.equal((await w.send({type:'saveFavorite',listing:{url:arabam}},sahib)).ignored,true);

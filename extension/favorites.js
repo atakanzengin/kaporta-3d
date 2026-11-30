@@ -19,6 +19,14 @@
   let bulkRefreshing = false;
   let stopRefresh = false;
   const activeRefresh = new Set();
+  const trackingStatuses = [
+    ['new', 'Yeni'],
+    ['contact', 'İletişime geçilecek'],
+    ['contacted', 'Görüşüldü'],
+    ['viewed', 'Görüldü'],
+    ['rejected', 'Elendi']
+  ];
+  const trackingLabel = item => trackingStatuses.find(([value]) => value === (item.trackingStatus || 'new'))?.[1] || 'Yeni';
   function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text != null) element.textContent = text;
@@ -55,7 +63,7 @@
     const query = $('#search').value.toLocaleLowerCase('tr-TR').trim();
     const source = $('#source').value;
     const view = $('#view').value;
-    const filtered = items.filter(item => (!source || item.site === source) && (view !== 'planned' || item.planned) && (view !== 'unlocated' || !F.point(item.coords)) && [item.title, item.model, item.location, item.price].join(' ').toLocaleLowerCase('tr-TR').includes(query));
+    const filtered = items.filter(item => (!source || item.site === source) && (view !== 'planned' || item.planned) && (view !== 'unlocated' || !F.point(item.coords)) && [item.title, item.model, item.location, item.price, item.note, trackingLabel(item)].join(' ').toLocaleLowerCase('tr-TR').includes(query));
     return filtered.sort(view === 'planned' ? (a, b) => (a.visitOrder || a.createdAt) - (b.visitOrder || b.createdAt) : (a, b) => b.createdAt - a.createdAt);
   }
   function focus(item) {
@@ -79,6 +87,48 @@
     summary.append(average,score);
     return summary;
   }
+  function trackingEditor(item) {
+    const wrap = node('div', null, 'tracking');
+    const row = node('div', null, 'tracking-row');
+    const label = node('label', null, 'tracking-status');
+    label.append(node('span', 'Durum'));
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', (item.title || 'Araç') + ' durumu');
+    for (const [value, text] of trackingStatuses) {
+      const option = node('option', text);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = trackingStatuses.some(([value]) => value === item.trackingStatus) ? item.trackingStatus : 'new';
+    select.dataset.status = select.value;
+    select.addEventListener('change', async () => {
+      select.disabled = true;
+      try { await patch(item.id, {trackingStatus: select.value}); }
+      catch (error) { reportError(error); }
+      finally { select.disabled = false; }
+    });
+    label.append(select);
+    const details = node('details', null, 'note-editor');
+    const summary = node('summary', item.note ? 'Notu düzenle' : '+ Not ekle');
+    const textarea = document.createElement('textarea');
+    textarea.value = item.note || '';
+    textarea.maxLength = 2000;
+    textarea.rows = 3;
+    textarea.placeholder = 'Satıcı, ekspertiz veya araçla ilgili notun…';
+    textarea.setAttribute('aria-label', (item.title || 'Araç') + ' için kişisel not');
+    const save = button('Notu kaydet', async () => {
+      save.disabled = true;
+      try {
+        await patch(item.id, {note: textarea.value});
+        $('#message').textContent = textarea.value.trim() ? 'Araç notu kaydedildi.' : 'Araç notu kaldırıldı.';
+      } catch (error) { save.disabled = false; throw error; }
+    });
+    details.append(summary, textarea, save);
+    row.append(label, details);
+    wrap.append(row);
+    if (item.note) wrap.append(node('p', item.note, 'note-preview'));
+    return wrap;
+  }
   function card(item) {
     const element = node('article', null, 'card' + (selected === item.id ? ' selected' : ''));
     element.dataset.id = item.id;
@@ -88,6 +138,7 @@
     element.append(heading, node('p', item.price || 'Fiyat okunamadı', 'price'));
     element.append(node('p', [item.year && item.year + ' model', item.km && item.km.replace(/\s*km$/i, '') + ' km', item.body].filter(Boolean).join(' · '), 'specs'));
     element.append(mileageSummary(item));
+    element.append(trackingEditor(item));
     element.append(node('p', item.location || 'Konum belirtilmemiş', 'location'));
     element.append(node('p', !item.coords ? (item.location ? 'Adres okundu · Haritada henüz bulunamadı' : 'İlan adresi henüz okunamadı') : item.coords.kind === 'manual' ? 'Elle işaretlenen konum' : 'Yaklaşık ilan konumu', 'location-label'+(!item.coords?' unresolved':'' )));
     const plan = node('label', null, 'plan');
@@ -161,6 +212,8 @@
         title.className = 'popup-title';
         detail.append(title, node('div', [entry.price, entry.year, entry.km].filter(Boolean).join(' · '), 'popup-info'));
         detail.append(mileageSummary(entry));
+        detail.append(node('div', 'Durum · ' + trackingLabel(entry), 'popup-tracking'));
+        if (entry.note) detail.append(node('div', entry.note, 'popup-note'));
         detail.append(node('div', entry.coords.kind === 'manual' ? 'Elle işaretlendi' : 'Yaklaşık konum', 'popup-info'), button('Listede göster', () => focus(entry)));
         popup.append(detail);
       }

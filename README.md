@@ -40,6 +40,8 @@ Kod MIT lisanslıdır. Quaternius Realistic Car Pack modelleri CC0 1.0 kapsamın
 
 İlan panelindeki Listeme ekle düğmesi başlık, fiyat, model, yıl, kilometre ve ilan konumunu kaydeder. Favorilerim ve Harita düğmesi veya tarayıcı araç çubuğundaki eklenti simgesi haritayı açar.
 
+Her araç kartında takip durumu **Yeni, İletişime geçilecek, Görüşüldü, Görüldü veya Elendi** olarak seçilebilir. Satıcı, ekspertiz ya da araçla ilgili kişisel not eklenebilir. Durum ve notlar favoriyle birlikte yalnızca tarayıcıda saklanır; toplu ilan güncellemelerinde korunur ve aramada bulunabilir.
+
 İlk açılışta il/ilçe/mahalle sorgularından yaklaşık konum bulunur ve önbelleğe alınır. Eksik konumlar Konumu düzenle ile adres araması, haritaya tıklama veya pin sürükleme üzerinden tamamlanır. Arama sonuçları yaklaşık konum olarak kalır, elle işaretlenen pin ayrı etiketlenir. Ziyaret listesi sırayla düzenlenebilir. Mobil yol tarifi sınırları için uzun listeler dört duraklık bağlantılara bölünür.
 
 İki sitenin kendi favori listelerinden otomatik içeri aktarma yapılmaz. İlanlar Kaporta panelindeki düğmeyle eklenir. Eklentiyi kaldırmak tarayıcıdaki kayıtları silebilir.

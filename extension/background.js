@@ -6,6 +6,7 @@ let searches = Promise.resolve();
 let refreshes = Promise.resolve();
 const keyFor = id => 'favorite:' + id;
 const validId = id => /^(sahibinden|arabam):\d{6,}$/.test(id);
+const trackingStatuses = new Set(['new', 'contact', 'contacted', 'viewed', 'rejected']);
 async function searchLocation(query) {
   query = F.clean(query, 250);
   if (query.length < 3) throw Error('En az 3 karakterlik konum yazın.');
@@ -87,6 +88,11 @@ async function write(message) {
       patch.locationState = 'located';
     }
     if ('location' in message.patch) patch.location = F.clean(message.patch.location);
+    if ('trackingStatus' in message.patch) {
+      if (!trackingStatuses.has(message.patch.trackingStatus)) throw Error('Geçersiz araç durumu.');
+      patch.trackingStatus = message.patch.trackingStatus;
+    }
+    if ('note' in message.patch) patch.note = F.clean(message.patch.note, 2000);
     await chrome.storage.local.set({[key]: {...record, ...patch, updatedAt: Date.now()}});
     return {...record, ...patch};
   }
